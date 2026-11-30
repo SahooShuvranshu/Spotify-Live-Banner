@@ -42,8 +42,15 @@ pip install -r requirements.txt
 ```
 
 ### Running the App
+Copy `source/.env.example` to `source/.env` (e.g., set `LISTENBRAINZ_USERNAME=your_username` for a free, keyless setup) and start the server:
 ```bash
 DEV_SERVER=1 python main.py
+```
+
+### Running Tests
+From the repository root:
+```bash
+PYTHONPATH=source python -m unittest discover -s tests -v
 ```
 
 ---

@@ -1,6 +1,6 @@
 # Security Policy
 
-[![Security Policy](https://img.shields.io/badge/Security%20Policy-Active-brightgreen.svg?style=for-the-badge)](security.md)
+[![Security Policy](https://img.shields.io/badge/Security%20Policy-Active-brightgreen.svg?style=for-the-badge)](SECURITY.md)
 [![Vulnerabilities Checked](https://img.shields.io/badge/Vulnerabilities-None%20Found-success?style=for-the-badge)](https://github.com/SahooShuvranshu/Spotify-Live-Banner)
 
 ## 🛡️ Supported Versions
@@ -17,7 +17,7 @@ We currently support the following versions of the project with security updates
 If you discover a potential security vulnerability, please do NOT open a public issue. We take security seriously and want to fix it before it's public knowledge.
 
 ### How to report:
-1.  **Email**: Please send a detailed report to **connect.crystalstudio@gmail.com**.
+1.  **Email**: Please send a detailed report to **contact@sahooshuvranshu.is-a.dev**.
 2.  **Discord**: You can also reach out to the project owner privately via **Discord (Invite: EdbUJHNv9J)**.
 
 ### What to include:
