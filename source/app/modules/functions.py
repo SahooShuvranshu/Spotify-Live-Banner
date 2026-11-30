@@ -821,19 +821,22 @@ def prepare_widget_template_variables(
         r = int(dominant_color[0:2], 16)
         g = int(dominant_color[2:4], 16)
         b = int(dominant_color[4:6], 16)
-        
+
         # Update background if in glass theme
         if parsed_args.theme.value == "glass":
             background_color = f"rgba({r}, {g}, {b}, 0.5)"
-        
+
         # Perceived brightness formula
         brightness = (r * 299 + g * 587 + b * 114) / 1000
-        if brightness > 140: # Light background -> Dark text
+        if brightness > 140:  # Light background -> Dark text
             title_color = COLORS.BLACK
             subtitle_color = "rgba(0, 0, 0, 0.7)"
-        else: # Dark background -> Light text
+        else:  # Dark background -> Light text
             title_color = COLORS.WHITE
             subtitle_color = "rgba(255, 255, 255, 0.7)"
+    elif parsed_args.blur:
+        title_color = COLORS.WHITE
+        subtitle_color = "rgba(255, 255, 255, 0.75)"
     
     # Final Color Formatting for CSS
     if len(title_color) == 6 and not any(c in title_color for c in "(#,"):
