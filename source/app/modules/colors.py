@@ -1,6 +1,3 @@
-from typing import Tuple
-
-
 class COLORS:
     SPOTIFY_GREEN: str = "1ED760"
     GITHUB_LIGHT: str = "F6F8FA"
@@ -10,7 +7,7 @@ class COLORS:
     GREY: str = "808080"
     BLACK: str = "000000"
 
-    SPECTRUM: Tuple[str, ...] = (
+    SPECTRUM: tuple[str, ...] = (
         "FF0000",
         "FF4000",
         "FF8000",
