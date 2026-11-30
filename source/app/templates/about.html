@@ -906,10 +906,11 @@
               </div>
               <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;">
                 <div class="segmented" aria-label="Style presets">
-                  <button type="button" class="seg-btn" onclick="applyPreset('glass', true, false, false, '1ED760', this)">Emerald Glass</button>
-                  <button type="button" class="seg-btn" onclick="applyPreset('dark', true, false, true, '1ED760', this)">Dark Vinyl</button>
-                  <button type="button" class="seg-btn" onclick="applyPreset('dark', false, true, true, 'rainbow', this)">Blur Rainbow</button>
-                  <button type="button" class="seg-btn" onclick="applyPreset('light', false, false, false, '1ED760', this)">Minimal Light</button>
+                  <button type="button" class="seg-btn" onclick="applyPreset('glass', 'card', 'bars', true, false, false, '1ED760', this)">Glass</button>
+                  <button type="button" class="seg-btn" onclick="applyPreset('tokyo', 'card', 'wave', false, false, true, '7AA2F7', this)">Tokyo Wave</button>
+                  <button type="button" class="seg-btn" onclick="applyPreset('catppuccin', 'compact', 'wave', false, false, false, 'CBA6F7', this)">Compact</button>
+                  <button type="button" class="seg-btn" onclick="applyPreset('retro', 'card', 'bars', false, false, true, 'F59E0B', this)">Retro Vinyl</button>
+                  <button type="button" class="seg-btn" onclick="applyPreset('apple', 'minimal', 'wave', false, false, false, 'FFFFFF', this)">Apple Minimal</button>
                 </div>
                 <div class="segmented" aria-label="Stage backdrop">
                   <button type="button" class="seg-btn active" onclick="setStageBg('dark', this)">GitHub Dark</button>
@@ -930,6 +931,26 @@
                     <option value="light">Light</option>
                     <option value="dark">Dark</option>
                     <option value="glass">Glass</option>
+                    <option value="apple">Apple Red</option>
+                    <option value="tokyo">Tokyo Night</option>
+                    <option value="catppuccin">Catppuccin</option>
+                    <option value="retro">Retro Amber</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="opt-layout">Layout</label>
+                  <select id="opt-layout">
+                    <option value="card">Card (160px)</option>
+                    <option value="compact">Compact (88px)</option>
+                    <option value="minimal">Minimal (140px)</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="opt-eq-style">EQ Style</label>
+                  <select id="opt-eq-style">
+                    <option value="bars">Bars</option>
+                    <option value="wave">Wave</option>
+                    <option value="none">None</option>
                   </select>
                 </div>
                 <div class="field">
@@ -942,10 +963,26 @@
                   </select>
                 </div>
                 <div class="field">
-                  <label for="opt-eq">Equalizer</label>
+                  <label for="opt-source">Platform Badge</label>
+                  <select id="opt-source">
+                    <option value="auto">Auto Detect</option>
+                    <option value="spotify">Spotify</option>
+                    <option value="youtube">YouTube</option>
+                    <option value="ytmusic">YT Music</option>
+                    <option value="soundcloud">SoundCloud</option>
+                    <option value="apple">Apple Music</option>
+                    <option value="listenbrainz">ListenBrainz</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="opt-eq">Equalizer Color</label>
                   <select id="opt-eq">
                     <option value="1ED760">Spotify Green</option>
-                    <option value="4ADE80">Mint Green</option>
+                    <option value="7AA2F7">Tokyo Blue</option>
+                    <option value="CBA6F7">Catppuccin Mauve</option>
+                    <option value="F59E0B">Retro Amber</option>
+                    <option value="FF0000">YouTube Red</option>
+                    <option value="FF5500">SoundCloud Orange</option>
                     <option value="rainbow">Rainbow</option>
                     <option value="FFFFFF">Pure White</option>
                   </select>
@@ -1096,8 +1133,12 @@
               </thead>
               <tbody>
                 <tr><td><span class="param">provider</span></td><td>auto, listenbrainz, spotify, lastfm</td><td>auto</td><td>Selects the music provider (<code>listenbrainz</code> is free &amp; keyless).</td></tr>
+                <tr><td><span class="param">source</span></td><td>auto, spotify, youtube, ytmusic, soundcloud, apple, listenbrainz, lastfm</td><td>auto</td><td>Platform badge &amp; icon (auto-detected from ListenBrainz metadata).</td></tr>
                 <tr><td><span class="param">username</span></td><td>A-Za-z0-9._-</td><td>env var</td><td>Optional ListenBrainz username override for shared/public servers.</td></tr>
-                <tr><td><span class="param">theme</span></td><td>light, dark, glass</td><td>light</td><td>Adjusts background and text contrast.</td></tr>
+                <tr><td><span class="param">theme</span></td><td>light, dark, glass, apple, tokyo, catppuccin, retro</td><td>light</td><td>Card visual theme palette (independent of website styling).</td></tr>
+                <tr><td><span class="param">layout</span></td><td>card, compact, minimal</td><td>card</td><td>Card geometry: standard <code>160px</code>, slim <code>88px</code> strip, or <code>140px</code> minimal.</td></tr>
+                <tr><td><span class="param">eq_style</span></td><td>bars, wave, none</td><td>bars</td><td>Equalizer visualizer shape (bottom bars, centered wave, or hidden).</td></tr>
+                <tr><td><span class="param">width</span></td><td>400–800</td><td>495</td><td>Customizes SVG card width in pixels.</td></tr>
                 <tr><td><span class="param">recently_playing</span></td><td>true, false</td><td>false</td><td>Falls back to your last played track when idle.</td></tr>
                 <tr><td><span class="param">adaptive</span></td><td>true, false</td><td>false</td><td>Extracts dominant album color for EQ and Glass themes.</td></tr>
                 <tr><td><span class="param">blur</span></td><td>true, false</td><td>false</td><td>Applies a blurred artwork background layer.</td></tr>
@@ -1155,7 +1196,7 @@
         const urlCode = document.getElementById("generated-url");
         const rawLink = document.getElementById("raw-svg-link");
         const envOutput = document.getElementById("env-output");
-        const controls = ["opt-username", "opt-theme", "opt-provider", "opt-eq", "opt-recent", "opt-adaptive", "opt-blur", "opt-spin", "opt-scan"];
+        const controls = ["opt-username", "opt-theme", "opt-layout", "opt-eq-style", "opt-provider", "opt-source", "opt-eq", "opt-recent", "opt-adaptive", "opt-blur", "opt-spin", "opt-scan"];
         let snippetMode = "url";
         let currentRel = "{{ banner_url }}";
 
@@ -1180,11 +1221,17 @@
           const params = new URLSearchParams();
           const username = (document.getElementById("opt-username").value || "").trim();
           const theme = document.getElementById("opt-theme").value;
+          const layout = document.getElementById("opt-layout").value;
+          const eqStyle = document.getElementById("opt-eq-style").value;
           const provider = document.getElementById("opt-provider").value;
+          const source = document.getElementById("opt-source").value;
           const eq = document.getElementById("opt-eq").value;
           if (username) params.set("username", username);
           if (theme !== "light") params.set("theme", theme);
+          if (layout !== "card") params.set("layout", layout);
+          if (eqStyle !== "bars") params.set("eq_style", eqStyle);
           if (provider !== "auto") params.set("provider", provider);
+          if (source !== "auto") params.set("source", source);
           if (eq !== "1ED760") params.set("eq_color", eq);
           if (document.getElementById("opt-recent").checked) params.set("recently_playing", "true");
           if (document.getElementById("opt-adaptive").checked) params.set("adaptive", "true");
@@ -1216,8 +1263,10 @@
           if (el) el.addEventListener("change", buildQuery);
         });
 
-        window.applyPreset = function (theme, adaptive, blur, spin, eq, btn) {
+        window.applyPreset = function (theme, layout, eqStyle, adaptive, blur, spin, eq, btn) {
           document.getElementById("opt-theme").value = theme;
+          document.getElementById("opt-layout").value = layout;
+          document.getElementById("opt-eq-style").value = eqStyle;
           document.getElementById("opt-adaptive").checked = adaptive;
           document.getElementById("opt-blur").checked = blur;
           document.getElementById("opt-spin").checked = spin;

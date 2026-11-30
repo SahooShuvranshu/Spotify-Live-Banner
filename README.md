@@ -203,8 +203,12 @@ Append query parameters to your banner URL (or use the interactive builder at `/
 | Parameter | Options | Default | Description |
 | :--- | :--- | :--- | :--- |
 | `provider` | `auto`, `listenbrainz`, `spotify`, `lastfm` | `auto` | Music data provider (`listenbrainz` is free &amp; keyless). |
+| `source` | `auto`, `spotify`, `youtube`, `ytmusic`, `soundcloud`, `apple`, `listenbrainz`, `lastfm` | `auto` | Platform icon badge (auto-detected from ListenBrainz metadata). |
 | `username` | `A-Za-z0-9._-` | env var | Optional ListenBrainz username override for shared servers. |
-| `theme` | `light`, `dark`, `glass` | `light` | Banner surface &amp; text contrast theme. |
+| `theme` | `light`, `dark`, `glass`, `apple`, `tokyo`, `catppuccin`, `retro` | `light` | Card surface &amp; text contrast theme. |
+| `layout` | `card`, `compact`, `minimal` | `card` | Card geometry (`160px` card, `88px` compact strip, or `140px` minimal). |
+| `eq_style` | `bars`, `wave`, `none` | `bars` | Equalizer visualizer style (bars, centered wave, or none). |
+| `width` | `400`–`800` | `495` | Custom SVG card width in pixels. |
 | `recently_playing` | `true`, `false` | `false` | Fall back to the last played track when idle. |
 | `adaptive` | `true`, `false` | `false` | Tint equalizer &amp; glass background to match album art. |
 | `blur` | `true`, `false` | `false` | Blurred album art background layer. |

@@ -300,6 +300,70 @@ class TestSpotifyLiveBanner(unittest.TestCase):
             self.assertNotIn(b"<script>alert(1)</script>", resp.data)
             self.assertIn(b"&lt;script&gt;alert(1)&lt;/script&gt;", resp.data)
 
+    def test_youtube_and_soundcloud_detection_and_card_variations(self) -> None:
+        yt_track = normalize_listenbrainz_track(
+            {
+                "track_metadata": {
+                    "track_name": "Lo-Fi Beats",
+                    "artist_name": "ChilledCow",
+                    "additional_info": {
+                        "origin_url": "https://music.youtube.com/watch?v=dQw4w9WgXcQ",
+                        "music_service": "music.youtube.com",
+                    },
+                }
+            },
+            is_live=True,
+        )
+        self.assertEqual(yt_track["detected_source"], "ytmusic")
+        self.assertTrue(yt_track["is_live"])
+        self.assertIn("i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg", yt_track["album"]["images"][0]["url"])
+
+        sc_oembed = MagicMock()
+        sc_oembed.status_code = 200
+        sc_oembed.json.return_value = {"thumbnail_url": "https://i1.sndcdn.com/artworks-123.jpg"}
+        with patch("app.modules.functions.HTTP_SESSION.get", return_value=sc_oembed):
+            sc_track = normalize_listenbrainz_track(
+                {
+                    "track_metadata": {
+                        "track_name": "Indie Remix",
+                        "artist_name": "SC Artist",
+                        "additional_info": {"origin_url": "https://soundcloud.com/artist/track"},
+                    }
+                },
+                is_live=False,
+            )
+            self.assertEqual(sc_track["detected_source"], "soundcloud")
+            self.assertEqual(
+                sc_track["album"]["images"][0]["url"], "https://i1.sndcdn.com/artworks-123.jpg"
+            )
+
+        with patch("app.modules.functions.ENV_VARS.LISTENBRAINZ_USERNAME", "varied"), \
+             patch(
+                 "app.modules.functions.ListenBrainzAPI.get_playing_now",
+                 return_value={
+                     "payload": {
+                         "listens": [
+                             {
+                                 "track_metadata": {
+                                     "track_name": "Synth Song",
+                                     "artist_name": "Tokyo Artist",
+                                     "additional_info": {"origin_url": "https://youtu.be/dQw4w9WgXcQ"},
+                                 }
+                             }
+                         ]
+                     }
+                 },
+             ), \
+             patch("app.modules.functions.ImageLoader.load_base_64_image_from_url", return_value="AAAA"):
+            for url, expected in [
+                ("/?provider=listenbrainz&theme=tokyo&layout=compact&eq_style=wave&width=520", b'height="88"'),
+                ("/?provider=listenbrainz&theme=catppuccin&layout=minimal&eq_style=none", b'height="140"'),
+                ("/?provider=listenbrainz&theme=retro&source=soundcloud", b"#FF5500"),
+            ]:
+                resp = self.client.get(url)
+                self.assertEqual(resp.status_code, 200)
+                self.assertIn(expected, resp.data)
+
 
 if __name__ == "__main__":
     unittest.main()
