@@ -1,0 +1,1283 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Spotify Live Banner — Live SVG Music Widget</title>
+    <meta name="description" content="Apple-inspired green & black glassmorphic SVG music status banners for GitHub profiles and websites. Powered by ListenBrainz (free & keyless), Spotify, and Last.fm." />
+    <meta name="theme-color" content="#030504" />
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle fill='%231ED760' cx='50' cy='50' r='50'/><path d='M28 38c16-6 35-4 46 3' fill='none' stroke='%23000' stroke-width='6' stroke-linecap='round'/><path d='M28 52c16-4 31-2 42 3' fill='none' stroke='%23000' stroke-width='6' stroke-linecap='round'/><path d='M28 66c13-3 26-2 36 3' fill='none' stroke='%23000' stroke-width='6' stroke-linecap='round'/></svg>" />
+    <style>
+      :root {
+        --bg: #030504;
+        --glass: rgba(12, 18, 14, 0.62);
+        --glass-strong: rgba(18, 28, 22, 0.72);
+        --glass-dark: rgba(6, 10, 8, 0.68);
+        --rim: rgba(30, 215, 96, 0.16);
+        --rim-white: rgba(255, 255, 255, 0.12);
+        --rim-bright: rgba(30, 215, 96, 0.36);
+        --text: #f4f7f5;
+        --muted: #94a39b;
+        --accent: #1ed760;
+        --accent-dim: #15803d;
+        --warn: #ffd60a;
+        --danger: #f87171;
+        --r-xl: 28px;
+        --r-lg: 22px;
+        --r-md: 16px;
+        --r-sm: 12px;
+        --blur: blur(36px) saturate(160%);
+        --shadow: 0 30px 70px rgba(0, 0, 0, 0.65);
+        --ease: all 0.25s cubic-bezier(0.25, 0.8, 0.25, 1);
+      }
+
+      *, *::before, *::after {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      html {
+        scroll-behavior: smooth;
+        overflow-x: clip;
+      }
+
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", system-ui, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        line-height: 1.55;
+        min-height: 100vh;
+        overflow-x: clip;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      /* Green & Black Ambient Mesh Backdrop */
+      .ambient {
+        position: fixed;
+        inset: 0;
+        z-index: -1;
+        overflow: hidden;
+        pointer-events: none;
+        background:
+          radial-gradient(ellipse 80% 50% at 50% -15%, rgba(30, 215, 96, 0.14), transparent 70%),
+          radial-gradient(circle at 50% 110%, rgba(6, 78, 59, 0.28), transparent 60%);
+      }
+
+      .ambient-grid {
+        position: absolute;
+        inset: 0;
+        background-image: radial-gradient(rgba(30, 215, 96, 0.1) 1px, transparent 1px);
+        background-size: 32px 32px;
+        mask-image: radial-gradient(ellipse 75% 65% at 50% 25%, #000 20%, transparent 80%);
+        -webkit-mask-image: radial-gradient(ellipse 75% 65% at 50% 25%, #000 20%, transparent 80%);
+      }
+
+      .orb {
+        position: absolute;
+        border-radius: 50%;
+        filter: blur(110px);
+        animation: drift 20s ease-in-out infinite alternate;
+      }
+
+      .orb-1 {
+        width: 520px;
+        height: 520px;
+        background: radial-gradient(circle, rgba(30, 215, 96, 0.28), transparent 70%);
+        top: -170px;
+        left: -120px;
+      }
+
+      .orb-2 {
+        width: 560px;
+        height: 560px;
+        background: radial-gradient(circle, rgba(21, 128, 61, 0.34), transparent 70%);
+        top: 16%;
+        right: -180px;
+        animation-delay: -7s;
+      }
+
+      .orb-3 {
+        width: 480px;
+        height: 480px;
+        background: radial-gradient(circle, rgba(6, 78, 59, 0.4), transparent 70%);
+        bottom: -140px;
+        left: 25%;
+        animation-delay: -13s;
+      }
+
+      @keyframes drift {
+        0% { transform: translate(0, 0) scale(1); }
+        100% { transform: translate(30px, -22px) scale(1.07); }
+      }
+
+      /* Floating Apple Pill Navbar */
+      .nav-wrap {
+        position: sticky;
+        top: 14px;
+        z-index: 100;
+        padding: 0 16px;
+      }
+
+      .pill-nav {
+        max-width: 1000px;
+        margin: 0 auto;
+        padding: 8px 10px 8px 16px;
+        border-radius: 999px;
+        background: rgba(10, 15, 12, 0.72);
+        backdrop-filter: var(--blur);
+        -webkit-backdrop-filter: var(--blur);
+        border: 1px solid var(--rim-white);
+        box-shadow: 0 14px 40px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+
+      .brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        color: var(--text);
+        text-decoration: none;
+        font-weight: 700;
+        font-size: 0.95rem;
+        letter-spacing: -0.02em;
+      }
+
+      .nav-links {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        flex-wrap: wrap;
+      }
+
+      .nav-links a {
+        color: var(--muted);
+        text-decoration: none;
+        font-size: 0.84rem;
+        font-weight: 500;
+        padding: 7px 13px;
+        border-radius: 999px;
+        transition: var(--ease);
+      }
+
+      .nav-links a:hover {
+        color: var(--text);
+        background: rgba(30, 215, 96, 0.1);
+      }
+
+      .nav-links a.nav-cta {
+        background: var(--accent);
+        color: #000;
+        font-weight: 700;
+      }
+
+      .nav-links a.nav-cta:hover {
+        background: #42e67b;
+      }
+
+      /* Container */
+      .container {
+        max-width: 1120px;
+        margin: 0 auto;
+        padding: 44px 20px 80px;
+      }
+
+      /* Glass Surface */
+      .glass {
+        background: var(--glass);
+        backdrop-filter: var(--blur);
+        -webkit-backdrop-filter: var(--blur);
+        border: 1px solid var(--rim-white);
+        box-shadow: var(--shadow), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+        border-radius: var(--r-xl);
+      }
+
+      /* Hero */
+      .hero {
+        text-align: center;
+        max-width: 820px;
+        margin: 0 auto 44px;
+      }
+
+      .hero-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 7px 16px;
+        border-radius: 999px;
+        background: rgba(30, 215, 96, 0.1);
+        border: 1px solid rgba(30, 215, 96, 0.28);
+        backdrop-filter: blur(20px);
+        font-size: 0.8rem;
+        font-weight: 600;
+        color: #d1fae5;
+        margin-bottom: 20px;
+      }
+
+      .hero-chip .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--accent);
+        box-shadow: 0 0 12px var(--accent);
+      }
+
+      .hero h1 {
+        font-size: clamp(2.3rem, 6vw, 4rem);
+        font-weight: 700;
+        letter-spacing: -0.045em;
+        line-height: 1.06;
+        margin-bottom: 18px;
+        background: linear-gradient(180deg, #ffffff 0%, #a7f3d0 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+      }
+
+      .hero p {
+        color: var(--muted);
+        font-size: clamp(1rem, 2.2vw, 1.15rem);
+        max-width: 640px;
+        margin: 0 auto 24px;
+      }
+
+      /* Live Animated Equalizer */
+      .hero-eq {
+        display: inline-flex;
+        align-items: flex-end;
+        gap: 5px;
+        height: 28px;
+        padding: 6px 16px;
+        border-radius: 999px;
+        background: rgba(0, 0, 0, 0.45);
+        border: 1px solid var(--rim);
+        margin-bottom: 26px;
+      }
+
+      .hero-eq span {
+        width: 4px;
+        height: 14px;
+        border-radius: 999px;
+        background: var(--accent);
+        transform-origin: bottom;
+        animation: eqBounce 0.9s ease-in-out infinite alternate;
+      }
+
+      .hero-eq span:nth-child(2) { animation-delay: 0.15s; height: 18px; }
+      .hero-eq span:nth-child(3) { animation-delay: 0.3s; height: 11px; }
+      .hero-eq span:nth-child(4) { animation-delay: 0.08s; height: 20px; }
+      .hero-eq span:nth-child(5) { animation-delay: 0.42s; height: 13px; }
+      .hero-eq span:nth-child(6) { animation-delay: 0.22s; height: 17px; }
+      .hero-eq span:nth-child(7) { animation-delay: 0.35s; height: 10px; }
+      .hero-eq span:nth-child(8) { animation-delay: 0.12s; height: 16px; }
+      .hero-eq span:nth-child(9) { animation-delay: 0.28s; height: 12px; }
+
+      @keyframes eqBounce {
+        0% { transform: scaleY(0.28); opacity: 0.45; }
+        100% { transform: scaleY(1); opacity: 1; }
+      }
+
+      .hero-actions {
+        display: flex;
+        justify-content: center;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+
+      .btn {
+        min-height: 46px;
+        padding: 11px 22px;
+        border-radius: 999px;
+        font-size: 0.9rem;
+        font-weight: 600;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        transition: var(--ease);
+        cursor: pointer;
+        border: none;
+      }
+
+      .btn-apple {
+        background: var(--accent);
+        color: #000;
+        font-weight: 700;
+      }
+
+      .btn-apple:hover {
+        transform: scale(1.02);
+        background: #42e67b;
+      }
+
+      .btn-glass {
+        background: rgba(255, 255, 255, 0.07);
+        color: var(--text);
+        border: 1px solid var(--rim-white);
+        backdrop-filter: blur(20px);
+      }
+
+      .btn-glass:hover {
+        background: rgba(30, 215, 96, 0.12);
+        border-color: var(--rim-bright);
+      }
+
+      /* Stack */
+      .stack {
+        display: flex;
+        flex-direction: column;
+        gap: 28px;
+      }
+
+      .section-pad {
+        padding: 32px;
+      }
+
+      .section-label {
+        font-size: 0.74rem;
+        text-transform: uppercase;
+        letter-spacing: 0.12em;
+        color: var(--accent);
+        font-weight: 700;
+        margin-bottom: 6px;
+      }
+
+      .section-title {
+        font-size: clamp(1.35rem, 2.5vw, 1.75rem);
+        font-weight: 700;
+        letter-spacing: -0.03em;
+        margin-bottom: 10px;
+      }
+
+      .lead {
+        color: var(--muted);
+        font-size: 0.95rem;
+        margin-bottom: 22px;
+      }
+
+      /* Notice Pill Card */
+      .notice-glass {
+        padding: 20px 24px;
+        border-radius: var(--r-lg);
+        background: linear-gradient(135deg, rgba(255, 214, 10, 0.09), rgba(10, 16, 12, 0.72));
+        backdrop-filter: var(--blur);
+        -webkit-backdrop-filter: var(--blur);
+        border: 1px solid rgba(255, 214, 10, 0.28);
+        display: flex;
+        align-items: flex-start;
+        gap: 14px;
+        font-size: 0.9rem;
+        color: #fef08a;
+      }
+
+      .notice-glass strong { color: #fff; }
+      .notice-glass a { color: var(--accent); font-weight: 600; text-decoration: none; }
+      .notice-glass a:hover { text-decoration: underline; }
+      .notice-glass code {
+        background: rgba(0, 0, 0, 0.45);
+        padding: 2px 7px;
+        border-radius: 6px;
+        color: #fff;
+        font-size: 0.82rem;
+      }
+
+      /* Studio Builder */
+      .studio-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 24px;
+        align-items: stretch;
+      }
+
+      @media (min-width: 920px) {
+        .studio-grid {
+          grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+        }
+      }
+
+      .studio-grid > div {
+        min-width: 0;
+        max-width: 100%;
+      }
+
+      .stage {
+        border-radius: var(--r-lg);
+        background: radial-gradient(circle at 50% 0%, rgba(30, 215, 96, 0.12), rgba(0, 0, 0, 0.65));
+        border: 1px solid var(--rim);
+        padding: 42px 18px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 240px;
+        overflow: hidden;
+      }
+
+      .stage img {
+        max-width: 100%;
+        height: auto;
+        filter: drop-shadow(0 20px 40px rgba(0, 0, 0, 0.7));
+      }
+
+      /* Apple Segmented Control */
+      .segmented {
+        display: inline-flex;
+        flex-wrap: wrap;
+        gap: 4px;
+        padding: 4px;
+        border-radius: 14px;
+        background: rgba(0, 0, 0, 0.5);
+        border: 1px solid var(--rim-white);
+        margin-top: 14px;
+        max-width: 100%;
+      }
+
+      .seg-btn {
+        background: transparent;
+        color: var(--muted);
+        border: none;
+        border-radius: 10px;
+        padding: 7px 14px;
+        font-size: 0.8rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: var(--ease);
+        min-height: 36px;
+      }
+
+      .seg-btn.active {
+        background: rgba(30, 215, 96, 0.2);
+        color: #fff;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+      }
+
+      /* Controls Panel */
+      .panel {
+        border-radius: var(--r-lg);
+        background: var(--glass-dark);
+        border: 1px solid var(--rim-white);
+        padding: 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        min-width: 0;
+        max-width: 100%;
+      }
+
+      .field-row {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+        gap: 12px;
+      }
+
+      .field label {
+        display: block;
+        font-size: 0.72rem;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--muted);
+        font-weight: 600;
+        margin-bottom: 6px;
+      }
+
+      .field select,
+      .field input {
+        width: 100%;
+        min-height: 42px;
+        padding: 8px 12px;
+        border-radius: var(--r-sm);
+        background: rgba(255, 255, 255, 0.05);
+        color: var(--text);
+        border: 1px solid var(--rim-white);
+        font-size: 0.88rem;
+        outline: none;
+      }
+
+      .field select option {
+        background: #0c120e;
+        color: #fff;
+      }
+
+      /* iOS Toggle Switches */
+      .switch-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+        gap: 8px;
+      }
+
+      .ios-toggle {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 8px 12px;
+        border-radius: var(--r-sm);
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        font-size: 0.82rem;
+        color: #e4e4e7;
+        cursor: pointer;
+        min-height: 40px;
+      }
+
+      .ios-toggle input {
+        appearance: none;
+        -webkit-appearance: none;
+        width: 36px;
+        height: 20px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.18);
+        position: relative;
+        cursor: pointer;
+        transition: var(--ease);
+        flex-shrink: 0;
+      }
+
+      .ios-toggle input::after {
+        content: '';
+        position: absolute;
+        top: 2px;
+        left: 2px;
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        background: #fff;
+        transition: var(--ease);
+      }
+
+      .ios-toggle input:checked {
+        background: var(--accent);
+      }
+
+      .ios-toggle input:checked::after {
+        transform: translateX(16px);
+      }
+
+      /* Snippet & Env Bars */
+      .snippet-bar {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        background: rgba(0, 0, 0, 0.58);
+        border: 1px solid var(--rim-white);
+        border-radius: var(--r-sm);
+        padding: 10px 12px;
+        min-width: 0;
+      }
+
+      .snippet-bar code {
+        flex: 1;
+        min-width: 0;
+        color: var(--accent);
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.8rem;
+        overflow-x: auto;
+        white-space: nowrap;
+      }
+
+      .env-pre {
+        background: rgba(0, 0, 0, 0.6);
+        border: 1px solid var(--rim-white);
+        border-radius: var(--r-md);
+        padding: 16px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.84rem;
+        color: #86efac;
+        overflow-x: auto;
+        line-height: 1.6;
+      }
+
+      .copy-btn {
+        flex-shrink: 0;
+        min-height: 36px;
+        padding: 0 14px;
+        border-radius: 999px;
+        border: none;
+        background: var(--accent);
+        color: #000;
+        font-size: 0.78rem;
+        font-weight: 700;
+        cursor: pointer;
+      }
+
+      /* Bento Grid */
+      .bento {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 16px;
+      }
+
+      @media (min-width: 780px) {
+        .bento {
+          grid-template-columns: repeat(3, 1fr);
+        }
+      }
+
+      .bento-tile {
+        border-radius: var(--r-lg);
+        background: rgba(255, 255, 255, 0.035);
+        border: 1px solid var(--rim-white);
+        padding: 22px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        transition: var(--ease);
+      }
+
+      .bento-tile:hover {
+        background: rgba(30, 215, 96, 0.06);
+        border-color: var(--rim-bright);
+        transform: translateY(-2px);
+      }
+
+      .bento-tile.featured {
+        background: linear-gradient(160deg, rgba(30, 215, 96, 0.14), rgba(0, 0, 0, 0.35));
+        border-color: rgba(30, 215, 96, 0.4);
+      }
+
+      .step-num {
+        font-size: 0.75rem;
+        font-weight: 800;
+        color: var(--accent);
+        letter-spacing: 0.1em;
+      }
+
+      .bento-tile h3 {
+        font-size: 1.05rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+
+      .bento-tile p {
+        font-size: 0.87rem;
+        color: var(--muted);
+      }
+
+      .tag {
+        font-size: 0.68rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        padding: 3px 10px;
+        border-radius: 999px;
+      }
+
+      .tag-free { background: rgba(30, 215, 96, 0.18); color: #4ade80; border: 1px solid rgba(30, 215, 96, 0.35); }
+      .tag-warn { background: rgba(255, 214, 10, 0.16); color: #fde047; border: 1px solid rgba(255, 214, 10, 0.35); }
+      .tag-pro { background: rgba(248, 113, 113, 0.18); color: #fca5a5; border: 1px solid rgba(248, 113, 113, 0.35); }
+
+      /* Gallery */
+      .gallery-card {
+        border-radius: var(--r-lg);
+        background: rgba(255, 255, 255, 0.035);
+        border: 1px solid var(--rim-white);
+        padding: 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .gallery-card span { font-size: 0.84rem; font-weight: 600; }
+      .gallery-card code { font-size: 0.75rem; color: var(--accent); }
+      .gallery-card img { width: 100%; height: auto; border-radius: 12px; background: #000; }
+
+      /* Table */
+      .table-wrap {
+        overflow-x: auto;
+        border-radius: var(--r-md);
+        border: 1px solid var(--rim-white);
+      }
+
+      table {
+        width: 100%;
+        min-width: 560px;
+        border-collapse: collapse;
+        background: rgba(0, 0, 0, 0.35);
+      }
+
+      th {
+        text-align: left;
+        padding: 14px 16px;
+        font-size: 0.72rem;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: var(--muted);
+        background: rgba(255, 255, 255, 0.04);
+        border-bottom: 1px solid var(--rim-white);
+      }
+
+      td {
+        padding: 14px 16px;
+        font-size: 0.88rem;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      }
+
+      .param {
+        font-family: ui-monospace, SFMono-Regular, monospace;
+        color: var(--accent);
+        font-weight: 700;
+      }
+
+      /* Footer */
+      footer {
+        margin-top: 64px;
+        padding: 32px;
+      }
+
+      .footer-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 28px;
+        margin-bottom: 24px;
+      }
+
+      @media (min-width: 720px) {
+        .footer-grid {
+          grid-template-columns: 1.8fr 1fr 1fr;
+        }
+      }
+
+      footer h4 {
+        font-size: 0.78rem;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: var(--muted);
+        margin-bottom: 12px;
+      }
+
+      .footer-links {
+        list-style: none;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .footer-links a {
+        color: var(--text);
+        text-decoration: none;
+        font-size: 0.88rem;
+        opacity: 0.82;
+      }
+
+      .footer-links a:hover { opacity: 1; color: var(--accent); }
+
+      .footer-bottom {
+        padding-top: 20px;
+        border-top: 1px solid var(--rim-white);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 12px;
+        color: var(--muted);
+        font-size: 0.8rem;
+      }
+
+      @media (max-width: 640px) {
+        .container { padding: 24px 14px 52px; }
+        .section-pad { padding: 20px 16px; }
+        .pill-nav {
+          border-radius: 20px;
+          padding: 12px 14px;
+          flex-direction: column;
+          align-items: stretch;
+          gap: 10px;
+        }
+        .brand { justify-content: center; }
+        .nav-links {
+          justify-content: center;
+          width: 100%;
+          gap: 6px;
+        }
+        .nav-links a {
+          padding: 6px 10px;
+          font-size: 0.8rem;
+        }
+        .hero-actions {
+          flex-direction: column;
+          align-items: stretch;
+        }
+        .hero-actions .btn { width: 100%; }
+        .notice-glass {
+          flex-direction: column;
+          gap: 10px;
+          padding: 16px;
+        }
+        .segmented {
+          display: flex;
+          width: 100%;
+        }
+        .seg-btn {
+          flex: 1 1 auto;
+          text-align: center;
+          padding: 7px 10px;
+          font-size: 0.76rem;
+        }
+        .switch-grid {
+          grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
+        }
+        .snippet-bar {
+          flex-wrap: wrap;
+        }
+        .snippet-bar code {
+          flex: 1 1 180px;
+        }
+        .snippet-bar .copy-btn,
+        #copy-env-btn,
+        #raw-svg-link {
+          width: 100%;
+        }
+        .footer-bottom {
+          flex-direction: column;
+          align-items: flex-start;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="ambient" aria-hidden="true">
+      <div class="ambient-grid"></div>
+      <div class="orb orb-1"></div>
+      <div class="orb orb-2"></div>
+      <div class="orb orb-3"></div>
+    </div>
+
+    <div class="nav-wrap">
+      <nav class="pill-nav">
+        <a href="#top" class="brand">
+          <svg width="24" height="24" viewBox="0 0 100 100" aria-hidden="true"><circle fill="#1ED760" cx="50" cy="50" r="50"/><path d="M28 38c16-6 35-4 46 3" fill="none" stroke="#000" stroke-width="6" stroke-linecap="round"/><path d="M28 52c16-4 31-2 42 3" fill="none" stroke="#000" stroke-width="6" stroke-linecap="round"/><path d="M28 66c13-3 26-2 36 3" fill="none" stroke="#000" stroke-width="6" stroke-linecap="round"/></svg>
+          <span>Spotify Live Banner</span>
+        </a>
+        <div class="nav-links">
+          <a href="#builder">Studio</a>
+          <a href="#setup">.env Setup</a>
+          <a href="#providers">Providers</a>
+          <a href="#deploy">Deploy</a>
+          <a href="#gallery">Gallery</a>
+          <a href="https://github.com/SahooShuvranshu/Spotify-Live-Banner" class="nav-cta" target="_blank" rel="noopener">GitHub</a>
+        </div>
+      </nav>
+    </div>
+
+    <main class="container" id="top">
+      <header class="hero">
+        <div class="hero-chip"><span class="dot"></span> Free &amp; Keyless with ListenBrainz • Pure SVG</div>
+        <h1>Your Music, Frosted in Real Time.</h1>
+        <p>Server-rendered green &amp; black SVG playback banners crafted for GitHub profiles and personal sites. Powered by <strong>ListenBrainz</strong>, <strong>Spotify</strong>, and <strong>Last.fm</strong>.</p>
+        <div class="hero-eq" aria-hidden="true">
+          <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+        </div>
+        <div class="hero-actions">
+          <a href="#builder" class="btn btn-apple">Open Studio Builder</a>
+          <a href="#setup" class="btn btn-glass">Quick .env Setup</a>
+          <a href="https://github.com/SahooShuvranshu/Spotify-Live-Banner" class="btn btn-glass" target="_blank" rel="noopener">View Source</a>
+        </div>
+      </header>
+
+      <div class="stack">
+        <!-- API Notice -->
+        <div class="notice-glass">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ffd60a" stroke-width="2" style="flex-shrink: 0; margin-top: 2px;"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          <div>
+            <strong>API Notice (Spotify &amp; Last.fm Pro):</strong>
+            Spotify restricts free developer API access, and <strong>Last.fm</strong> requires a paid <strong>Last.fm Pro ($4.99/mo)</strong> subscription for API keys starting <strong>December 1, 2026</strong>.
+            For a <strong>100% free, zero-API-key</strong> setup, connect <a href="https://listenbrainz.org" target="_blank" rel="noopener">ListenBrainz</a> (<code>LISTENBRAINZ_USERNAME</code>)—it works with Spotify, Apple Music, YouTube Music, and more!
+          </div>
+        </div>
+
+        <!-- Studio Builder -->
+        <section class="glass section-pad" id="builder">
+          <div class="section-label">Interactive Studio</div>
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 18px;">
+            <h2 class="section-title" style="margin: 0;">Customize Your Live Banner</h2>
+            <a id="raw-svg-link" href="https://spotify-live-banner.vercel.app/?theme=glass&recently_playing=true&adaptive=true" target="_blank" rel="noopener" class="btn btn-glass" style="min-height: 38px; padding: 6px 16px; font-size: 0.82rem;">Open Raw SVG</a>
+          </div>
+
+          <div class="studio-grid">
+            <div>
+              <div class="stage" id="preview-stage">
+                <img id="live-preview-img" src="https://spotify-live-banner.vercel.app/?theme=glass&recently_playing=true&adaptive=true" alt="Live Banner Preview" />
+              </div>
+              <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;">
+                <div class="segmented" aria-label="Style presets">
+                  <button type="button" class="seg-btn" onclick="applyPreset('glass', true, false, false, '1ED760', this)">Emerald Glass</button>
+                  <button type="button" class="seg-btn" onclick="applyPreset('dark', true, false, true, '1ED760', this)">Dark Vinyl</button>
+                  <button type="button" class="seg-btn" onclick="applyPreset('dark', false, true, true, 'rainbow', this)">Blur Rainbow</button>
+                  <button type="button" class="seg-btn" onclick="applyPreset('light', false, false, false, '1ED760', this)">Minimal Light</button>
+                </div>
+                <div class="segmented" aria-label="Stage backdrop">
+                  <button type="button" class="seg-btn active" onclick="setStageBg('dark', this)">GitHub Dark</button>
+                  <button type="button" class="seg-btn" onclick="setStageBg('light', this)">GitHub Light</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="field">
+                <label for="opt-username">ListenBrainz Username (Optional Live Override)</label>
+                <input id="opt-username" type="text" placeholder="e.g. your_listenbrainz_username (uses ?username=)" />
+              </div>
+              <div class="field">
+                <label for="opt-base">Your Hosted Instance URL</label>
+                <input id="opt-base" type="url" value="https://spotify-live-banner.vercel.app" placeholder="https://your-app.vercel.app" />
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <label for="opt-theme">Theme</label>
+                  <select id="opt-theme">
+                    <option value="light">Light</option>
+                    <option value="dark">Dark</option>
+                    <option value="glass">Glass</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="opt-provider">Provider</label>
+                  <select id="opt-provider">
+                    <option value="auto">Auto Cascade</option>
+                    <option value="listenbrainz">ListenBrainz (Free)</option>
+                    <option value="spotify">Spotify Direct</option>
+                    <option value="lastfm">Last.fm (Pro)</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="opt-eq">Equalizer</label>
+                  <select id="opt-eq">
+                    <option value="1ED760">Spotify Green</option>
+                    <option value="4ADE80">Mint Green</option>
+                    <option value="rainbow">Rainbow</option>
+                    <option value="FFFFFF">Pure White</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="switch-grid">
+                <label class="ios-toggle"><span>recently_playing</span><input type="checkbox" id="opt-recent" /></label>
+                <label class="ios-toggle"><span>adaptive</span><input type="checkbox" id="opt-adaptive" /></label>
+                <label class="ios-toggle"><span>blur</span><input type="checkbox" id="opt-blur" /></label>
+                <label class="ios-toggle"><span>spin</span><input type="checkbox" id="opt-spin" /></label>
+                <label class="ios-toggle"><span>scan</span><input type="checkbox" id="opt-scan" /></label>
+              </div>
+
+              <div>
+                <div class="segmented" style="margin: 0 0 10px;">
+                  <button type="button" class="seg-btn active" onclick="setSnippetMode('url', this)">Direct URL</button>
+                  <button type="button" class="seg-btn" onclick="setSnippetMode('md', this)">Markdown</button>
+                  <button type="button" class="seg-btn" onclick="setSnippetMode('html', this)">HTML</button>
+                </div>
+                <div class="snippet-bar">
+                  <code id="generated-url">https://spotify-live-banner.vercel.app/?theme=glass&recently_playing=true&adaptive=true</code>
+                  <button type="button" class="copy-btn" onclick="copySnippet()">Copy</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- How It Works Pipeline -->
+        <section class="glass section-pad">
+          <div class="section-label">Architecture</div>
+          <h2 class="section-title">How It Works Under the Hood</h2>
+          <p class="lead">Zero client-side scripts—everything is fetched, normalized, color-analyzed, and rendered server-side into a single SVG.</p>
+          <div class="bento">
+            <div class="bento-tile">
+              <span class="step-num">01 / CASCADE</span>
+              <h3>Multi-Provider Sync</h3>
+              <p>Queries <strong>Spotify → ListenBrainz → Last.fm</strong> automatically so your banner stays live even if one service is idle.</p>
+            </div>
+            <div class="bento-tile">
+              <span class="step-num">02 / ENRICH</span>
+              <h3>Artwork &amp; Color Engine</h3>
+              <p>Falls back to <strong>Cover Art Archive</strong> &amp; <strong>iTunes Search API</strong>, Base64-inlines art, and extracts dominant colors via Pillow.</p>
+            </div>
+            <div class="bento-tile featured">
+              <span class="step-num">03 / RENDER</span>
+              <h3>Pure 495×160 SVG</h3>
+              <p>Streams a self-contained SVG with CSS vinyl spin, animated equalizer bars, and `1s` edge caching for GitHub.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- Interactive .env Configurator -->
+        <section class="glass section-pad" id="setup">
+          <div class="section-label">Quick Configuration</div>
+          <h2 class="section-title">Generate Your <code>.env</code> Config</h2>
+          <p class="lead">Pick your provider below and copy the environment variables into <code>source/.env</code> or your Vercel/Render dashboard.</p>
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 12px;">
+            <div class="segmented" style="margin: 0;">
+              <button type="button" class="seg-btn active" onclick="setEnvTab('lb', this)">ListenBrainz (Free)</button>
+              <button type="button" class="seg-btn" onclick="setEnvTab('sp', this)">Spotify Direct</button>
+              <button type="button" class="seg-btn" onclick="setEnvTab('lfm', this)">Last.fm (Pro)</button>
+            </div>
+            <button type="button" class="copy-btn" id="copy-env-btn" onclick="copyEnv()">Copy .env</button>
+          </div>
+          <pre class="env-pre" id="env-output">LISTENBRAINZ_USERNAME=your_listenbrainz_username</pre>
+        </section>
+
+        <!-- Providers Bento -->
+        <section class="glass section-pad" id="providers">
+          <div class="section-label">Music Sources</div>
+          <h2 class="section-title">Choose Your Provider</h2>
+          <p class="lead">In <code>provider=auto</code> mode, the engine cascades cleanly through <strong>Spotify → ListenBrainz → Last.fm</strong>.</p>
+          <div class="bento">
+            <div class="bento-tile featured">
+              <h3>ListenBrainz <span class="tag tag-free">Free &amp; Keyless</span></h3>
+              <p>100% free, open-source scrobbler by MetaBrainz. Connect Spotify in ListenBrainz Settings (or Web/Pano Scrobbler) and set <code>LISTENBRAINZ_USERNAME</code>.</p>
+            </div>
+            <div class="bento-tile">
+              <h3>Spotify Direct <span class="tag tag-warn">Restricted</span></h3>
+              <p>Supports official Spotify Scannable codes (<code>?scan=true</code>). Requires personal Spotify Developer credentials (<code>CLIENT_ID</code>, <code>CLIENT_SECRET</code>, <code>REFRESH_TOKEN</code>).</p>
+            </div>
+            <div class="bento-tile">
+              <h3>Last.fm <span class="tag tag-pro">Pro Required</span></h3>
+              <p>Requires a paid <strong>Last.fm Pro ($4.99/mo)</strong> subscription for API keys starting Dec 1, 2026. Set <code>LASTFM_API_KEY</code> and <code>LASTFM_USERNAME</code>.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- Deploy Bento -->
+        <section class="glass section-pad" id="deploy">
+          <div class="section-label">Cloud Hosting</div>
+          <h2 class="section-title">Self-Host in Minutes</h2>
+          <p class="lead">Fork the repository, set <code>LISTENBRAINZ_USERNAME</code> (free, no API key), and deploy to any serverless or container platform.</p>
+          <div class="bento">
+            <div class="bento-tile">
+              <h3>Vercel <span class="tag tag-free">Recommended</span></h3>
+              <p>Zero-sleep serverless Python deployment via <code>source/vercel.json</code>.</p>
+              <a href="https://vercel.com/new/clone?repository-url=https://github.com/SahooShuvranshu/Spotify-Live-Banner" class="btn btn-apple" style="margin-top: auto;" target="_blank" rel="noopener">Deploy to Vercel</a>
+            </div>
+            <div class="bento-tile">
+              <h3>Render</h3>
+              <p>One-click web service setup pre-configured in <code>render.yaml</code>.</p>
+              <a href="https://render.com/deploy?repo=https://github.com/SahooShuvranshu/Spotify-Live-Banner" class="btn btn-glass" style="margin-top: auto;" target="_blank" rel="noopener">Deploy to Render</a>
+            </div>
+            <div class="bento-tile">
+              <h3>Railway &amp; Docker</h3>
+              <p>Ready-to-run <code>railway.json</code> and <code>source/Dockerfile</code> for containers.</p>
+              <a href="https://railway.app/new/template?template=https%3A%2F%2Fgithub.com%2FSahooShuvranshu%2FSpotify-Live-Banner" class="btn btn-glass" style="margin-top: auto;" target="_blank" rel="noopener">Deploy on Railway</a>
+            </div>
+          </div>
+        </section>
+
+        <!-- Gallery -->
+        <section class="glass section-pad" id="gallery">
+          <div class="section-label">Presets</div>
+          <h2 class="section-title" style="margin-bottom: 18px;">Style Gallery</h2>
+          <div class="bento">
+            <div class="gallery-card">
+              <span>Adaptive Glass • <code>?theme=glass&amp;adaptive=true</code></span>
+              <img src="https://spotify-live-banner.vercel.app/?theme=glass&adaptive=true" alt="Adaptive Glass" loading="lazy" />
+            </div>
+            <div class="gallery-card">
+              <span>Midnight Dark • <code>?theme=dark</code></span>
+              <img src="https://spotify-live-banner.vercel.app/?theme=dark" alt="Midnight Dark" loading="lazy" />
+            </div>
+            <div class="gallery-card">
+              <span>Blur + Rainbow + Spin • <code>?blur=true&amp;eq_color=rainbow&amp;spin=true</code></span>
+              <img src="https://spotify-live-banner.vercel.app/?blur=true&eq_color=rainbow&spin=true" alt="Blur Rainbow Spin" loading="lazy" />
+            </div>
+          </div>
+        </section>
+
+        <!-- Parameters -->
+        <section class="glass section-pad" id="params">
+          <div class="section-label">Reference</div>
+          <h2 class="section-title" style="margin-bottom: 18px;">Query Parameters</h2>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Parameter</th>
+                  <th>Options</th>
+                  <th>Default</th>
+                  <th>Description</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td><span class="param">provider</span></td><td>auto, listenbrainz, spotify, lastfm</td><td>auto</td><td>Selects the music provider (<code>listenbrainz</code> is free &amp; keyless).</td></tr>
+                <tr><td><span class="param">username</span></td><td>A-Za-z0-9._-</td><td>env var</td><td>Optional ListenBrainz username override for shared/public servers.</td></tr>
+                <tr><td><span class="param">theme</span></td><td>light, dark, glass</td><td>light</td><td>Adjusts background and text contrast.</td></tr>
+                <tr><td><span class="param">recently_playing</span></td><td>true, false</td><td>false</td><td>Falls back to your last played track when idle.</td></tr>
+                <tr><td><span class="param">adaptive</span></td><td>true, false</td><td>false</td><td>Extracts dominant album color for EQ and Glass themes.</td></tr>
+                <tr><td><span class="param">blur</span></td><td>true, false</td><td>false</td><td>Applies a blurred artwork background layer.</td></tr>
+                <tr><td><span class="param">spin</span></td><td>true, false</td><td>false</td><td>Enables rotating vinyl animation on cover art.</td></tr>
+                <tr><td><span class="param">eq_color</span></td><td>Hex (e.g. FF0000), rainbow</td><td>1ED760</td><td>Sets equalizer bar color or spectrum cycle.</td></tr>
+                <tr><td><span class="param">scan</span></td><td>true, false</td><td>false</td><td>Displays a scannable Spotify code (Spotify provider only).</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      <footer class="glass">
+        <div class="footer-grid">
+          <div>
+            <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 10px;">
+              <svg width="24" height="24" viewBox="0 0 100 100" aria-hidden="true"><circle fill="#1ED760" cx="50" cy="50" r="50"/><path d="M28 38c16-6 35-4 46 3" fill="none" stroke="#000" stroke-width="6" stroke-linecap="round"/><path d="M28 52c16-4 31-2 42 3" fill="none" stroke="#000" stroke-width="6" stroke-linecap="round"/><path d="M28 66c13-3 26-2 36 3" fill="none" stroke="#000" stroke-width="6" stroke-linecap="round"/></svg>
+              <strong style="font-size: 1.02rem;">Spotify Live Banner</strong>
+            </div>
+            <p style="color: var(--muted); font-size: 0.88rem; max-width: 380px;">
+              Open-source SVG music status engine built by SahooShuvranshu. Designed for performance, privacy, and zero-hassle self-hosting.
+            </p>
+            <p style="margin-top: 12px; font-size: 0.86rem;">
+              <a href="mailto:contact@sahooshuvranshu.is-a.dev" style="color: var(--accent); text-decoration: none;">contact@sahooshuvranshu.is-a.dev</a>
+            </p>
+          </div>
+          <div>
+            <h4>Project</h4>
+            <ul class="footer-links">
+              <li><a href="https://github.com/SahooShuvranshu/Spotify-Live-Banner" target="_blank" rel="noopener">Source Code</a></li>
+              <li><a href="https://github.com/SahooShuvranshu/Spotify-Live-Banner/releases" target="_blank" rel="noopener">Releases</a></li>
+              <li><a href="https://github.com/SahooShuvranshu/Spotify-Live-Banner/blob/main/LICENSE" target="_blank" rel="noopener">GPL-3.0 License</a></li>
+            </ul>
+          </div>
+          <div>
+            <h4>Support</h4>
+            <ul class="footer-links">
+              <li><a href="https://github.com/SahooShuvranshu/Spotify-Live-Banner/issues" target="_blank" rel="noopener">Report Issue</a></li>
+              <li><a href="https://discord.gg/EdbUJHNv9J" target="_blank" rel="noopener">Discord</a></li>
+              <li><a href="https://github.com/SahooShuvranshu/Spotify-Live-Banner/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener">Contribute</a></li>
+            </ul>
+          </div>
+        </div>
+        <div class="footer-bottom">
+          <span>&copy; 2026 SahooShuvranshu. All rights reserved.</span>
+          <span>Independent open-source tool. Not affiliated with Spotify AB, ListenBrainz (MetaBrainz), or Last.fm.</span>
+        </div>
+      </footer>
+    </main>
+
+    <script>
+      (function () {
+        const previewImg = document.getElementById("live-preview-img");
+        const urlCode = document.getElementById("generated-url");
+        const rawLink = document.getElementById("raw-svg-link");
+        const envOutput = document.getElementById("env-output");
+        const baseInput = document.getElementById("opt-base");
+        const controls = ["opt-base", "opt-username", "opt-theme", "opt-provider", "opt-eq", "opt-recent", "opt-adaptive", "opt-blur", "opt-spin", "opt-scan"];
+        let snippetMode = "url";
+        let currentRel = "/?theme=glass&recently_playing=true&adaptive=true";
+
+        function getBaseUrl() {
+          const val = (baseInput.value || "").trim().replace(/\/+$/, "");
+          return val || "https://spotify-live-banner.vercel.app";
+        }
+
+        const envTemplates = {
+          lb: "LISTENBRAINZ_USERNAME=your_listenbrainz_username",
+          sp: "CLIENT_ID=your_spotify_client_id\nCLIENT_SECRET=your_spotify_client_secret\nREFRESH_TOKEN=your_spotify_refresh_token",
+          lfm: "LASTFM_API_KEY=your_lastfm_pro_api_key\nLASTFM_USERNAME=your_lastfm_username"
+        };
+
+        function renderSnippet() {
+          const base = getBaseUrl();
+          const abs = base + currentRel;
+          if (snippetMode === "md") {
+            urlCode.textContent = `[![Now Playing](${abs})](${base}/about)`;
+          } else if (snippetMode === "html") {
+            urlCode.textContent = `<a href="${base}/about"><img src="${abs}" alt="Now Playing" /></a>`;
+          } else {
+            urlCode.textContent = abs;
+          }
+        }
+
+        function buildQuery() {
+          const params = new URLSearchParams();
+          const username = (document.getElementById("opt-username").value || "").trim();
+          const theme = document.getElementById("opt-theme").value;
+          const provider = document.getElementById("opt-provider").value;
+          const eq = document.getElementById("opt-eq").value;
+          if (username) params.set("username", username);
+          if (theme !== "light") params.set("theme", theme);
+          if (provider !== "auto") params.set("provider", provider);
+          if (eq !== "1ED760") params.set("eq_color", eq);
+          if (document.getElementById("opt-recent").checked) params.set("recently_playing", "true");
+          if (document.getElementById("opt-adaptive").checked) params.set("adaptive", "true");
+          if (document.getElementById("opt-blur").checked) params.set("blur", "true");
+          if (document.getElementById("opt-spin").checked) params.set("spin", "true");
+          if (document.getElementById("opt-scan").checked) params.set("scan", "true");
+          const qs = params.toString();
+          currentRel = qs ? "/?" + qs : "/";
+          const abs = getBaseUrl() + currentRel;
+          previewImg.src = abs;
+          rawLink.href = abs;
+          renderSnippet();
+        }
+
+        window.setStageBg = function (mode, btn) {
+          const stage = document.getElementById("preview-stage");
+          if (stage) {
+            stage.style.background = mode === "light"
+              ? "#f6f8fa"
+              : "radial-gradient(circle at 50% 0%, rgba(30, 215, 96, 0.12), rgba(0, 0, 0, 0.65))";
+          }
+          if (btn && btn.parentElement) {
+            btn.parentElement.querySelectorAll(".seg-btn").forEach((b) => b.classList.remove("active"));
+            btn.classList.add("active");
+          }
+        };
+
+        controls.forEach((id) => {
+          const el = document.getElementById(id);
+          if (el) el.addEventListener("change", buildQuery);
+        });
+        baseInput.addEventListener("input", renderSnippet);
+
+        window.applyPreset = function (theme, adaptive, blur, spin, eq, btn) {
+          document.getElementById("opt-theme").value = theme;
+          document.getElementById("opt-adaptive").checked = adaptive;
+          document.getElementById("opt-blur").checked = blur;
+          document.getElementById("opt-spin").checked = spin;
+          document.getElementById("opt-eq").value = eq;
+          if (btn && btn.parentElement) {
+            btn.parentElement.querySelectorAll(".seg-btn").forEach((b) => b.classList.remove("active"));
+            btn.classList.add("active");
+          }
+          buildQuery();
+        };
+
+        window.setSnippetMode = function (mode, btn) {
+          snippetMode = mode;
+          if (btn && btn.parentElement) {
+            btn.parentElement.querySelectorAll(".seg-btn").forEach((b) => b.classList.remove("active"));
+            btn.classList.add("active");
+          }
+          renderSnippet();
+        };
+
+        window.setEnvTab = function (key, btn) {
+          envOutput.textContent = envTemplates[key] || envTemplates.lb;
+          if (btn && btn.parentElement) {
+            btn.parentElement.querySelectorAll(".seg-btn").forEach((b) => b.classList.remove("active"));
+            btn.classList.add("active");
+          }
+        };
+
+        window.copySnippet = function () {
+          navigator.clipboard.writeText(urlCode.textContent).then(() => {
+            const btn = document.querySelector(".snippet-bar .copy-btn");
+            if (btn) {
+              btn.textContent = "Copied!";
+              setTimeout(() => (btn.textContent = "Copy"), 1500);
+            }
+          });
+        };
+
+        window.copyEnv = function () {
+          navigator.clipboard.writeText(envOutput.textContent).then(() => {
+            const btn = document.getElementById("copy-env-btn");
+            if (btn) {
+              btn.textContent = "Copied!";
+              setTimeout(() => (btn.textContent = "Copy .env"), 1500);
+            }
+          });
+        };
+      })();
+    </script>
+  </body>
+</html>
