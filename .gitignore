@@ -11,9 +11,13 @@
 __pycache__/
 
 venv
+.venv/
 env
 
 .env
+.env.*
+!.env.example
+!source/.env.example
 .vscode
 
 *.pyc
@@ -22,6 +26,8 @@ __pycache__/
 instance/
 
 .pytest_cache/
+.mypy_cache/
+.ruff_cache/
 .coverage
 htmlcov/
 
