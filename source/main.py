@@ -1,12 +1,12 @@
 import os
-from app import create_app
 
+from app import create_app
 
 app = create_app()
 
 if __name__ == "__main__":
     # Get port from environment variable (for cloud hosting) or use 8080 for testing
-    port = int(os.environ.get("PORT", 8080))
+    port = int(os.environ.get("PORT", "8080"))
     use_dev_server = os.environ.get("DEV_SERVER") == "1" or os.environ.get("FLASK_DEBUG") == "1"
 
     if use_dev_server:
@@ -45,6 +45,8 @@ if __name__ == "__main__":
                 f"0.0.0.0:{port}",
                 "--workers",
                 "2",
+                "--threads",
+                "4",
                 "--timeout",
                 "120",
             ],
