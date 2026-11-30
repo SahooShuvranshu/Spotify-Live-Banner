@@ -7,8 +7,11 @@ services:
     branch: main
     rootDir: source
     buildCommand: pip install -r requirements.txt
-    startCommand: gunicorn main:app --bind 0.0.0.0:$PORT --workers 2 --timeout 120
+    startCommand: gunicorn main:app --bind 0.0.0.0:$PORT --workers 2 --threads 4 --timeout 120
+    healthCheckPath: /health
     envVars:
+      - key: LISTENBRAINZ_USERNAME
+        sync: false
       - key: CLIENT_ID
         sync: false
       - key: CLIENT_SECRET

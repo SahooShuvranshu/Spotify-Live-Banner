@@ -19,8 +19,12 @@
       "description": "Your Spotify Refresh Token (optional if using Last.fm)",
       "required": false
     },
+    "LISTENBRAINZ_USERNAME": {
+      "description": "Your ListenBrainz username (100% free, no API key required)",
+      "required": false
+    },
     "LASTFM_API_KEY": {
-      "description": "Last.fm API key (get from https://www.last.fm/api/account/create)",
+      "description": "Last.fm API key (requires Last.fm Pro from Dec 1, 2026)",
       "required": false
     },
     "LASTFM_USERNAME": {
