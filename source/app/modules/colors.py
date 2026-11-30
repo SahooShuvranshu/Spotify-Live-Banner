@@ -2,6 +2,12 @@ class COLORS:
     SPOTIFY_GREEN: str = "1ED760"
     GITHUB_LIGHT: str = "F6F8FA"
     GITHUB_DARK: str = "161B22"
+    TOKYO_BG: str = "1A1B26"
+    TOKYO_ACCENT: str = "7AA2F7"
+    CATPPUCCIN_BG: str = "1E1E2E"
+    CATPPUCCIN_ACCENT: str = "CBA6F7"
+    RETRO_BG: str = "141210"
+    RETRO_ACCENT: str = "F59E0B"
 
     WHITE: str = "FFFFFF"
     GREY: str = "808080"

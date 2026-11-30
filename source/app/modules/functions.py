@@ -1,4 +1,5 @@
 import logging
+import re
 import threading
 from base64 import b64decode, b64encode
 from collections import OrderedDict
@@ -7,18 +8,20 @@ from hashlib import blake2b
 from io import BytesIO
 from time import sleep, time
 from typing import Any, Generic, TypeVar
-from urllib.parse import quote
+from urllib.parse import parse_qs, quote, urlparse
 
 from app.modules.base64 import BASE_64
 from app.modules.colors import COLORS
 from app.modules.environment_variables import ENV_VARS
-from app.modules.parsed_arguments import PROVIDER, ParsedArgs
+from app.modules.parsed_arguments import EQ_STYLE, LAYOUT, PROVIDER, SOURCE, ParsedArgs
 from flask import render_template, request
 from PIL import Image, UnidentifiedImageError
 from requests import Response, Session
 from requests.adapters import HTTPAdapter
 from requests.exceptions import RequestException
 from werkzeug.datastructures import MultiDict
+
+YT_ID_PATTERN = re.compile(r"^[A-Za-z0-9_-]{11}$")
 
 logger = logging.getLogger(__name__)
 
@@ -307,19 +310,30 @@ class WidgetGenerator:
         eq_color: str,
         is_playing: bool = True,
         seed: str = "",
+        eq_style: EQ_STYLE = EQ_STYLE.BARS,
+        layout: LAYOUT = LAYOUT.CARD,
     ) -> str:
         """Build the HTML/CSS snippets for the equalizer bars to be injected."""
+        if eq_style == EQ_STYLE.NONE or bar_count <= 0:
+            return ""
         css: str = ""
         if eq_color == "rainbow":
             css += ".bar-container { animation-duration: 2s; }"
+        if eq_style == EQ_STYLE.WAVE:
+            bar_height = 20 if layout == LAYOUT.COMPACT else 28
+            css += f".bar {{ transform-origin: center; border-radius: 999px; height: {bar_height}px; }}"
+        elif layout == LAYOUT.COMPACT:
+            css += ".bar { height: 22px; width: 10px; }"
         digest = blake2b(seed.encode("utf-8"), digest_size=16).digest()
         for i in range(bar_count):
             duration: int = 500 + (digest[i % len(digest)] % 251)
             background_color: str = (
-                COLORS.SPECTRUM[i] if eq_color == "rainbow" else eq_color
+                COLORS.SPECTRUM[i % len(COLORS.SPECTRUM)] if eq_color == "rainbow" else eq_color
             )
             if is_playing:
                 animation_style = f"animation-duration: {duration}ms;"
+            elif eq_style == EQ_STYLE.WAVE:
+                animation_style = "animation: none !important; transform: scaleY(0.25); opacity: 0.7;"
             else:
                 animation_style = "animation: none !important; transform: scaleY(0.5); opacity: 1;"
 
@@ -351,7 +365,7 @@ def get_spotify_track(spotify_api: SpotifyAPI, recently_playing: bool = False) -
 
     # If something is playing, return it
     if isinstance(now_playing_track, dict) and is_active:
-        return now_playing_track
+        return {**now_playing_track, "is_live": True}
 
     # If nothing is playing and we don't want history, return None (Not Listening)
     if not recently_playing:
@@ -364,11 +378,11 @@ def get_spotify_track(spotify_api: SpotifyAPI, recently_playing: bool = False) -
     items: list[dict[str, Any]] = recently_played.get("items", [])
     if not items:
         return None
-    
+
     # Strictly return the track dictionary or None
     track_item = items[0].get("track")
     if isinstance(track_item, dict):
-        return track_item
+        return {**track_item, "is_live": False}
     return None
 
 
@@ -419,7 +433,9 @@ def get_lastfm_track(lastfm_api: LastFMAPI, recently_playing: bool = False) -> d
     if not is_now_playing and not recently_playing:
         return None
 
-    return normalize_lastfm_track(first_track)
+    normalized = normalize_lastfm_track(first_track)
+    normalized["is_live"] = is_now_playing
+    return normalized
 
 
 def get_itunes_cover_art(artist: str, track_name: str) -> str:
@@ -449,14 +465,86 @@ def get_itunes_cover_art(artist: str, track_name: str) -> str:
     return ""
 
 
-def normalize_listenbrainz_track(listen: dict[str, Any]) -> dict[str, Any]:
-    """Normalize ListenBrainz listen data to a Spotify-like shape."""
-    metadata = listen.get("track_metadata", {})
-    track_name = metadata.get("track_name", "No Track Playing")
-    artist_name = metadata.get("artist_name", "ListenBrainz")
+def extract_youtube_video_id(origin_url: str) -> str:
+    """Extract a YouTube video ID from standard, short, or YT Music URLs."""
+    if not origin_url:
+        return ""
+    parsed = urlparse(origin_url)
+    host = parsed.netloc.lower()
+    if "youtu.be" in host:
+        candidate = parsed.path.strip("/").split("/")[0]
+        return candidate if YT_ID_PATTERN.match(candidate) else ""
+    if "youtube.com" in host:
+        if parsed.path == "/watch":
+            vid = parse_qs(parsed.query).get("v", [""])[0]
+            return vid if YT_ID_PATTERN.match(vid) else ""
+        parts = [p for p in parsed.path.split("/") if p]
+        if len(parts) >= 2 and parts[0] in {"shorts", "embed", "live"}:
+            return parts[1] if YT_ID_PATTERN.match(parts[1]) else ""
+    return ""
 
-    additional_info = metadata.get("additional_info", {})
-    mbid_mapping = metadata.get("mbid_mapping", {})
+
+def get_soundcloud_cover_art(origin_url: str) -> str:
+    """Fetch SoundCloud track artwork URL via public keyless oEmbed endpoint (cached)."""
+    if not origin_url or "soundcloud.com" not in origin_url.lower():
+        return ""
+    cache_key = f"sc:{origin_url}"
+    cached = ART_URL_CACHE.get(cache_key)
+    if cached is not None:
+        return cached
+    try:
+        response = HTTP_SESSION.get(
+            url="https://soundcloud.com/oembed",
+            params={"format": "json", "url": origin_url},
+            timeout=HTTP_TIMEOUT_SECONDS,
+        )
+        response.raise_for_status()
+        thumb = response_json_object(response).get("thumbnail_url", "")
+        if isinstance(thumb, str) and thumb.startswith("https://"):
+            ART_URL_CACHE.set(cache_key, thumb)
+            return thumb
+    except (RequestException, ValueError, TypeError):
+        return ""
+    return ""
+
+
+def detect_music_source(origin_url: str, music_service: str, default_source: str) -> str:
+    """Detect the upstream music platform from ListenBrainz metadata."""
+    combined = f"{origin_url} {music_service}".lower()
+    if "music.youtube.com" in combined or "ytmusic" in combined or "youtube music" in combined:
+        return "ytmusic"
+    if "youtube.com" in combined or "youtu.be" in combined or "youtube" in combined:
+        return "youtube"
+    if "soundcloud.com" in combined or "soundcloud" in combined:
+        return "soundcloud"
+    if "apple.com" in combined or "apple music" in combined or "itunes" in combined:
+        return "apple"
+    if "spotify.com" in combined or "spotify" in combined:
+        return "spotify"
+    return default_source
+
+
+def normalize_listenbrainz_track(listen: dict[str, Any], is_live: bool = False) -> dict[str, Any]:
+    """Normalize ListenBrainz listen data to a Spotify-like shape."""
+    metadata = listen.get("track_metadata") or {}
+    if not isinstance(metadata, dict):
+        metadata = {}
+    track_name = str(metadata.get("track_name") or "No Track Playing")
+    artist_name = str(metadata.get("artist_name") or "ListenBrainz")
+
+    additional_info = metadata.get("additional_info") or {}
+    if not isinstance(additional_info, dict):
+        additional_info = {}
+    mbid_mapping = metadata.get("mbid_mapping") or {}
+    if not isinstance(mbid_mapping, dict):
+        mbid_mapping = {}
+
+    origin_url = str(additional_info.get("origin_url") or "")
+    music_service = str(
+        additional_info.get("music_service_name") or additional_info.get("music_service") or ""
+    )
+    detected_source = detect_music_source(origin_url, music_service, "listenbrainz")
+
     release_mbid = (
         mbid_mapping.get("caa_release_mbid")
         or additional_info.get("release_mbid")
@@ -467,6 +555,12 @@ def normalize_listenbrainz_track(listen: dict[str, Any]) -> dict[str, Any]:
     if release_mbid:
         image_url = f"https://coverartarchive.org/release/{release_mbid}/front-250"
     if not image_url:
+        yt_id = extract_youtube_video_id(origin_url)
+        if yt_id:
+            image_url = f"https://i.ytimg.com/vi/{yt_id}/hqdefault.jpg"
+    if not image_url and detected_source == "soundcloud":
+        image_url = get_soundcloud_cover_art(origin_url)
+    if not image_url:
         image_url = get_itunes_cover_art(artist_name, track_name)
 
     album_images = [{"url": image_url}] * 3 if image_url else []
@@ -476,7 +570,9 @@ def normalize_listenbrainz_track(listen: dict[str, Any]) -> dict[str, Any]:
         "album": {"images": album_images},
         "id": None,
         "uri": None,
-        "external_urls": {},
+        "external_urls": {"origin": origin_url} if origin_url else {},
+        "detected_source": detected_source,
+        "is_live": is_live,
     }
 
 
@@ -487,7 +583,7 @@ def get_listenbrainz_track(
     now_data = lb_api.get_playing_now()
     now_listens = now_data.get("payload", {}).get("listens", [])
     if now_listens and isinstance(now_listens[0], dict):
-        return normalize_listenbrainz_track(now_listens[0])
+        return normalize_listenbrainz_track(now_listens[0], is_live=True)
 
     if not recently_playing:
         return None
@@ -495,7 +591,7 @@ def get_listenbrainz_track(
     recent_data = lb_api.get_recent_listens()
     recent_listens = recent_data.get("payload", {}).get("listens", [])
     if recent_listens and isinstance(recent_listens[0], dict):
-        return normalize_listenbrainz_track(recent_listens[0])
+        return normalize_listenbrainz_track(recent_listens[0], is_live=False)
 
     return None
 
@@ -653,7 +749,7 @@ def get_base_64_scan_code(spotify_uri: str, background: str, foreground: str) ->
 
 def prepare_widget_template_variables(
     parsed_args: ParsedArgs, track: dict[str, Any], provider: str
-) -> dict[str, str | bool]:
+) -> dict[str, str | bool | int]:
     # Handle case where no track data is available
     is_playing = bool(track)
     if not track:
@@ -692,7 +788,15 @@ def prepare_widget_template_variables(
         eq_color,
         is_playing=is_playing,
         seed=f"{track_name}:{track_artist}",
+        eq_style=parsed_args.eq_style,
+        layout=parsed_args.layout,
     )
+    source_name = (
+        parsed_args.source.value
+        if parsed_args.source != SOURCE.AUTO
+        else str(track.get("detected_source") or provider)
+    )
+    is_live = bool(track.get("is_live", provider == "spotify" and is_playing))
     spotify_uri = track.get("uri") if provider == "spotify" else None
     if parsed_args.scan and spotify_uri and is_playing:
         base_64_scan_code = get_base_64_scan_code(
@@ -746,14 +850,20 @@ def prepare_widget_template_variables(
         "base_64_track_image": base_64_track_image,
         "base_64_scan_code": base_64_scan_code,
         "is_playing": is_playing,
+        "is_live": is_live,
         "spin": spin,
         "blur": parsed_args.blur,
         "logo": logo,
         "provider": provider,
+        "source_name": source_name,
+        "layout": parsed_args.layout.value,
+        "eq_style": parsed_args.eq_style.value,
+        "width": parsed_args.width,
+        "height": parsed_args.widget_height,
         "title_color": title_color,
         "subtitle_color": subtitle_color,
         "background_color": background_color,
-        "theme": parsed_args.theme.value
+        "theme": parsed_args.theme.value,
     }
 
 
