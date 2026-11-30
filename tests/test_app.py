@@ -217,10 +217,13 @@ class TestSpotifyLiveBanner(unittest.TestCase):
         self.assertNotIn(b"<script>", err_svg.data)
         self.assertIn(b"INVALID PARAMETER", err_svg.data)
 
-        setup_svg = self.client.get("/")
-        self.assertEqual(setup_svg.status_code, 503)
-        self.assertIn(b"SETUP REQUIRED", setup_svg.data)
-        self.assertIn(b"No Music Provider Configured", setup_svg.data)
+        with patch("app.modules.functions.ENV_VARS.CLIENT_ID", None), \
+             patch("app.modules.functions.ENV_VARS.LISTENBRAINZ_USERNAME", None), \
+             patch("app.modules.functions.ENV_VARS.LASTFM_API_KEY", None):
+            setup_svg = self.client.get("/")
+            self.assertEqual(setup_svg.status_code, 503)
+            self.assertIn(b"SETUP REQUIRED", setup_svg.data)
+            self.assertIn(b"No Music Provider Configured", setup_svg.data)
 
     def test_cover_art_caa_failure_falls_back_to_itunes_then_placeholder(self) -> None:
         track = {
@@ -363,6 +366,15 @@ class TestSpotifyLiveBanner(unittest.TestCase):
                 resp = self.client.get(url)
                 self.assertEqual(resp.status_code, 200)
                 self.assertIn(expected, resp.data)
+
+    def test_idle_listenbrainz_in_auto_mode_renders_idle_banner(self) -> None:
+        with patch("app.modules.functions.ENV_VARS.LISTENBRAINZ_USERNAME", "SahooShuvransu"), \
+             patch("app.modules.functions.ListenBrainzAPI.get_playing_now", return_value={"payload": {"listens": []}}), \
+             patch("app.modules.functions.ListenBrainzAPI.get_recent_listens", return_value={"payload": {"listens": []}}):
+            resp = self.client.get("/?recently_playing=true")
+            self.assertEqual(resp.status_code, 200)
+            self.assertIn(b"Not Listening Anything", resp.data)
+            self.assertIn(b"ListenBrainz", resp.data)
 
 
 if __name__ == "__main__":

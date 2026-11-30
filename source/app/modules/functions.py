@@ -621,7 +621,7 @@ def _fetch_track_with_provider(
     spotify_error: Exception | None = None
     listenbrainz_error: Exception | None = None
     lastfm_error: Exception | None = None
-    spotify_track: dict[str, Any] | None = None
+    succeeded_provider: str | None = None
     lb_username = username or ENV_VARS.LISTENBRAINZ_USERNAME
 
     if provider == PROVIDER.SPOTIFY:
@@ -670,6 +670,7 @@ def _fetch_track_with_provider(
             spotify_track = get_spotify_track(spotify_api, recently_playing)
             if spotify_track:
                 return spotify_track, "spotify"
+            succeeded_provider = "spotify"
         except RequestException as exc:
             spotify_error = exc
 
@@ -679,6 +680,7 @@ def _fetch_track_with_provider(
             lb_track = get_listenbrainz_track(lb_api, recently_playing)
             if lb_track:
                 return lb_track, "listenbrainz"
+            succeeded_provider = succeeded_provider or "listenbrainz"
         except (RequestException, RuntimeError) as exc:
             listenbrainz_error = exc
 
@@ -693,8 +695,8 @@ def _fetch_track_with_provider(
         except (RequestException, RuntimeError) as exc:
             lastfm_error = exc
 
-    if spotify_track is not None:
-        return {}, "spotify"
+    if succeeded_provider is not None:
+        return {}, succeeded_provider
 
     if spotify_error or listenbrainz_error or lastfm_error:
         raise RuntimeError("Unable to fetch track from Spotify, ListenBrainz, or Last.fm.")
