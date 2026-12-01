@@ -329,10 +329,14 @@ class WidgetGenerator:
         if eq_color == "rainbow":
             css += ".bar-container { animation-duration: 2s; }"
         if eq_style == EQ_STYLE.WAVE:
-            bar_height = 20 if layout == LAYOUT.COMPACT else 28
-            css += f".bar {{ transform-origin: center; border-radius: 999px; height: {bar_height}px; }}"
+            bar_height = 22 if layout == LAYOUT.COMPACT else 26
+            bar_width = "width: 7px;" if layout == LAYOUT.COMPACT else "width: 16px;"
+            css += (
+                f".bar {{ transform-origin: center; border-radius: 999px; "
+                f"height: {bar_height}px; {bar_width} }}"
+            )
         elif layout == LAYOUT.COMPACT:
-            css += ".bar { height: 22px; width: 10px; }"
+            css += ".bar { height: 22px; width: 7px; }"
         digest = blake2b(seed.encode("utf-8"), digest_size=16).digest()
         for i in range(bar_count):
             duration: int = 500 + (digest[i % len(digest)] % 251)
