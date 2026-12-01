@@ -60,7 +60,7 @@ class CONSTANTS:
 class ParsedArgs:
     spin: bool = False
     scan: bool = False
-    recently_playing: bool = False
+    recently_playing: bool = True
     adaptive: bool = False
     blur: bool = False
     theme: THEME = THEME.LIGHT
@@ -156,7 +156,7 @@ class ParsedArgs:
             "spin": ParsedArgs.is_truhty(request_args.get("spin", "false", type=str)),
             "scan": ParsedArgs.is_truhty(request_args.get("scan", "false", type=str)),
             "recently_playing": ParsedArgs.is_truhty(
-                request_args.get("recently_playing", "false", type=str)
+                request_args.get("recently_playing", "true", type=str)
             ),
             "adaptive": ParsedArgs.is_truhty(request_args.get("adaptive", "false", type=str)),
             "blur": ParsedArgs.is_truhty(request_args.get("blur", "false", type=str)),

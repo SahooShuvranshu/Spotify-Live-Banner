@@ -896,13 +896,13 @@
           <div class="section-label">Interactive Studio</div>
           <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 18px;">
             <h2 class="section-title" style="margin: 0;">Customize Your Live Banner</h2>
-            <a id="raw-svg-link" href="https://spotify-live-banner.vercel.app/?theme=glass&recently_playing=true&adaptive=true" target="_blank" rel="noopener" class="btn btn-glass" style="min-height: 38px; padding: 6px 16px; font-size: 0.82rem;">Open Raw SVG</a>
+            <a id="raw-svg-link" href="https://spotify-live-banner.vercel.app/?theme=glass&adaptive=true" target="_blank" rel="noopener" class="btn btn-glass" style="min-height: 38px; padding: 6px 16px; font-size: 0.82rem;">Open Raw SVG</a>
           </div>
 
           <div class="studio-grid">
             <div>
               <div class="stage" id="preview-stage">
-                <img id="live-preview-img" src="https://spotify-live-banner.vercel.app/?theme=glass&recently_playing=true&adaptive=true" alt="Live Banner Preview" />
+                <img id="live-preview-img" src="https://spotify-live-banner.vercel.app/?theme=glass&adaptive=true" alt="Live Banner Preview" />
               </div>
               <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;">
                 <div class="segmented" aria-label="Style presets">
@@ -920,10 +920,6 @@
             </div>
 
             <div class="panel">
-              <div class="field">
-                <label for="opt-username">ListenBrainz Username (Optional Live Override)</label>
-                <input id="opt-username" type="text" placeholder="e.g. your_listenbrainz_username (uses ?username=)" />
-              </div>
               <div class="field">
                 <label for="opt-base">Your Hosted Instance URL</label>
                 <input id="opt-base" type="url" value="https://spotify-live-banner.vercel.app" placeholder="https://your-app.vercel.app" />
@@ -994,7 +990,7 @@
               </div>
 
               <div class="switch-grid">
-                <label class="ios-toggle"><span>recently_playing</span><input type="checkbox" id="opt-recent" /></label>
+                <label class="ios-toggle"><span>recently_playing</span><input type="checkbox" id="opt-recent" checked /></label>
                 <label class="ios-toggle"><span>adaptive</span><input type="checkbox" id="opt-adaptive" /></label>
                 <label class="ios-toggle"><span>blur</span><input type="checkbox" id="opt-blur" /></label>
                 <label class="ios-toggle"><span>spin</span><input type="checkbox" id="opt-spin" /></label>
@@ -1008,7 +1004,7 @@
                   <button type="button" class="seg-btn" onclick="setSnippetMode('html', this)">HTML</button>
                 </div>
                 <div class="snippet-bar">
-                  <code id="generated-url">https://spotify-live-banner.vercel.app/?theme=glass&recently_playing=true&adaptive=true</code>
+                  <code id="generated-url">https://spotify-live-banner.vercel.app/?theme=glass&adaptive=true</code>
                   <button type="button" class="copy-btn" onclick="copySnippet()">Copy</button>
                 </div>
               </div>
@@ -1108,15 +1104,15 @@
           <div class="bento">
             <div class="gallery-card">
               <span>Adaptive Glass • <code>?theme=glass&amp;adaptive=true</code></span>
-              <img src="https://spotify-live-banner.vercel.app/?theme=glass&adaptive=true" alt="Adaptive Glass" loading="lazy" />
+              <img src="https://spotify-live-banner.vercel.app/?theme=glass&adaptive=true&recently_playing=true" alt="Adaptive Glass" loading="lazy" />
             </div>
             <div class="gallery-card">
               <span>Midnight Dark • <code>?theme=dark</code></span>
-              <img src="https://spotify-live-banner.vercel.app/?theme=dark" alt="Midnight Dark" loading="lazy" />
+              <img src="https://spotify-live-banner.vercel.app/?theme=dark&recently_playing=true" alt="Midnight Dark" loading="lazy" />
             </div>
             <div class="gallery-card">
               <span>Blur + Rainbow + Spin • <code>?blur=true&amp;eq_color=rainbow&amp;spin=true</code></span>
-              <img src="https://spotify-live-banner.vercel.app/?blur=true&eq_color=rainbow&spin=true" alt="Blur Rainbow Spin" loading="lazy" />
+              <img src="https://spotify-live-banner.vercel.app/?blur=true&eq_color=rainbow&spin=true&recently_playing=true" alt="Blur Rainbow Spin" loading="lazy" />
             </div>
           </div>
         </section>
@@ -1138,12 +1134,11 @@
               <tbody>
                 <tr><td><span class="param">provider</span></td><td>auto, listenbrainz, spotify, lastfm</td><td>auto</td><td>Selects the music provider (<code>listenbrainz</code> is free &amp; keyless).</td></tr>
                 <tr><td><span class="param">source</span></td><td>auto, spotify, youtube, ytmusic, soundcloud, apple, listenbrainz, lastfm</td><td>auto</td><td>Platform badge &amp; icon (auto-detected from ListenBrainz metadata).</td></tr>
-                <tr><td><span class="param">username</span></td><td>A-Za-z0-9._-</td><td>env var</td><td>Optional ListenBrainz username override for shared/public servers.</td></tr>
                 <tr><td><span class="param">theme</span></td><td>light, dark, glass, apple, tokyo, catppuccin, retro</td><td>light</td><td>Card visual theme palette (independent of website styling).</td></tr>
                 <tr><td><span class="param">layout</span></td><td>card, compact, minimal</td><td>card</td><td>Card geometry: standard <code>160px</code>, slim <code>88px</code> strip, or <code>140px</code> minimal.</td></tr>
                 <tr><td><span class="param">eq_style</span></td><td>bars, wave, none</td><td>bars</td><td>Equalizer visualizer shape (bottom bars, centered wave, or hidden).</td></tr>
                 <tr><td><span class="param">width</span></td><td>400–800</td><td>495</td><td>Customizes SVG card width in pixels.</td></tr>
-                <tr><td><span class="param">recently_playing</span></td><td>true, false</td><td>false</td><td>Falls back to your last played track when idle.</td></tr>
+                <tr><td><span class="param">recently_playing</span></td><td>true, false</td><td>true</td><td>Falls back to your last played track when idle.</td></tr>
                 <tr><td><span class="param">adaptive</span></td><td>true, false</td><td>false</td><td>Extracts dominant album color for EQ and Glass themes.</td></tr>
                 <tr><td><span class="param">blur</span></td><td>true, false</td><td>false</td><td>Applies a blurred artwork background layer.</td></tr>
                 <tr><td><span class="param">spin</span></td><td>true, false</td><td>false</td><td>Enables rotating vinyl animation on cover art.</td></tr>
@@ -1200,9 +1195,9 @@
         const rawLink = document.getElementById("raw-svg-link");
         const envOutput = document.getElementById("env-output");
         const baseInput = document.getElementById("opt-base");
-        const controls = ["opt-base", "opt-username", "opt-theme", "opt-layout", "opt-eq-style", "opt-provider", "opt-source", "opt-eq", "opt-recent", "opt-adaptive", "opt-blur", "opt-spin", "opt-scan"];
+        const controls = ["opt-base", "opt-theme", "opt-layout", "opt-eq-style", "opt-provider", "opt-source", "opt-eq", "opt-recent", "opt-adaptive", "opt-blur", "opt-spin", "opt-scan"];
         let snippetMode = "url";
-        let currentRel = "/?theme=glass&recently_playing=true&adaptive=true";
+        let currentRel = "/?theme=glass&adaptive=true";
 
         function getBaseUrl() {
           const val = (baseInput.value || "").trim().replace(/\/+$/, "");
@@ -1229,21 +1224,19 @@
 
         function buildQuery() {
           const params = new URLSearchParams();
-          const username = (document.getElementById("opt-username").value || "").trim();
           const theme = document.getElementById("opt-theme").value;
           const layout = document.getElementById("opt-layout").value;
           const eqStyle = document.getElementById("opt-eq-style").value;
           const provider = document.getElementById("opt-provider").value;
           const source = document.getElementById("opt-source").value;
           const eq = document.getElementById("opt-eq").value;
-          if (username) params.set("username", username);
           if (theme !== "light") params.set("theme", theme);
           if (layout !== "card") params.set("layout", layout);
           if (eqStyle !== "bars") params.set("eq_style", eqStyle);
           if (provider !== "auto") params.set("provider", provider);
           if (source !== "auto") params.set("source", source);
           if (eq !== "1ED760") params.set("eq_color", eq);
-          if (document.getElementById("opt-recent").checked) params.set("recently_playing", "true");
+          if (!document.getElementById("opt-recent").checked) params.set("recently_playing", "false");
           if (document.getElementById("opt-adaptive").checked) params.set("adaptive", "true");
           if (document.getElementById("opt-blur").checked) params.set("blur", "true");
           if (document.getElementById("opt-spin").checked) params.set("spin", "true");

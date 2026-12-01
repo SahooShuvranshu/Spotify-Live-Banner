@@ -376,6 +376,23 @@ class TestSpotifyLiveBanner(unittest.TestCase):
             self.assertIn(b"Not Listening Anything", resp.data)
             self.assertIn(b"ListenBrainz", resp.data)
 
+        sp_track = normalize_listenbrainz_track(
+            {
+                "track_metadata": {
+                    "track_name": "DtMF",
+                    "artist_name": "Bad Bunny",
+                    "additional_info": {
+                        "music_service": "spotify.com",
+                        "origin_url": "https://open.spotify.com/track/3sK8wGT43QFpWrvNQsrQya",
+                        "spotify_id": "https://open.spotify.com/track/3sK8wGT43QFpWrvNQsrQya",
+                    },
+                    "mbid_mapping": {"caa_release_mbid": "c9e6b642-a6d9-4b22-8ec1-16c47b6143fc"},
+                }
+            }
+        )
+        self.assertEqual(sp_track["detected_source"], "spotify")
+        self.assertEqual(sp_track["uri"], "spotify:track:3sK8wGT43QFpWrvNQsrQya")
+
 
 if __name__ == "__main__":
     unittest.main()

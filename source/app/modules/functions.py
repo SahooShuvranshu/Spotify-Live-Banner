@@ -21,6 +21,7 @@ from requests.adapters import HTTPAdapter
 from requests.exceptions import RequestException
 from werkzeug.datastructures import MultiDict
 
+SPOTIFY_TRACK_PATTERN = re.compile(r"(?:open\.spotify\.com/track/|spotify:track:)([A-Za-z0-9]{22})")
 YT_ID_PATTERN = re.compile(r"^[A-Za-z0-9_-]{11}$")
 
 logger = logging.getLogger(__name__)
@@ -126,6 +127,8 @@ def request_with_retry(request_fn: Callable[[], Response]) -> Response:
 
 
 def response_json_object(response: Response) -> dict[str, Any]:
+    if response.status_code == 204 or not response.text.strip():
+        return {}
     data = response.json()
     if not isinstance(data, dict):
         raise TypeError("Unexpected response payload.")
@@ -222,7 +225,10 @@ class ListenBrainzAPI:
                 timeout=HTTP_TIMEOUT_SECONDS,
             )
         )
-        return response_json_object(response)
+        try:
+            return response_json_object(response)
+        except ValueError:
+            return {}
 
     def get_recent_listens(self) -> dict[str, Any]:
         """Get the most recent listen from ListenBrainz."""
@@ -233,7 +239,10 @@ class ListenBrainzAPI:
                 timeout=HTTP_TIMEOUT_SECONDS,
             )
         )
-        return response_json_object(response)
+        try:
+            return response_json_object(response)
+        except ValueError:
+            return {}
 
 
 class ImageLoader:
@@ -564,12 +573,17 @@ def normalize_listenbrainz_track(listen: dict[str, Any], is_live: bool = False) 
         image_url = get_itunes_cover_art(artist_name, track_name)
 
     album_images = [{"url": image_url}] * 3 if image_url else []
+    spotify_raw = str(additional_info.get("spotify_id") or origin_url)
+    sp_match = SPOTIFY_TRACK_PATTERN.search(spotify_raw)
+    spotify_track_id = sp_match.group(1) if sp_match else None
+    spotify_uri = f"spotify:track:{spotify_track_id}" if spotify_track_id else None
+
     return {
         "name": track_name,
         "artists": [{"name": artist_name}],
         "album": {"images": album_images},
-        "id": None,
-        "uri": None,
+        "id": spotify_track_id,
+        "uri": spotify_uri,
         "external_urls": {"origin": origin_url} if origin_url else {},
         "detected_source": detected_source,
         "is_live": is_live,
@@ -799,7 +813,7 @@ def prepare_widget_template_variables(
         else str(track.get("detected_source") or provider)
     )
     is_live = bool(track.get("is_live", provider == "spotify" and is_playing))
-    spotify_uri = track.get("uri") if provider == "spotify" else None
+    spotify_uri = track.get("uri") if isinstance(track.get("uri"), str) else None
     if parsed_args.scan and spotify_uri and is_playing:
         base_64_scan_code = get_base_64_scan_code(
             spotify_uri,
