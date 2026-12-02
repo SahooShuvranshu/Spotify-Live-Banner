@@ -393,6 +393,31 @@ class TestSpotifyLiveBanner(unittest.TestCase):
         self.assertEqual(sp_track["detected_source"], "spotify")
         self.assertEqual(sp_track["uri"], "spotify:track:3sK8wGT43QFpWrvNQsrQya")
 
+    def test_rainbow_full_spectrum_and_preserved_with_adaptive(self) -> None:
+        with patch("app.modules.functions.ENV_VARS.LISTENBRAINZ_USERNAME", "rb"), \
+             patch(
+                 "app.modules.functions.ListenBrainzAPI.get_playing_now",
+                 return_value={
+                     "payload": {
+                         "listens": [
+                             {
+                                 "track_metadata": {
+                                     "track_name": "Prism",
+                                     "artist_name": "Spectrum",
+                                     "additional_info": {"release_mbid": "mbid-rb"},
+                                 }
+                             }
+                         ]
+                     }
+                 },
+             ), \
+             patch("app.modules.functions.ImageLoader.load_base_64_image_from_url", return_value="AAAA"):
+            resp = self.client.get("/?provider=listenbrainz&theme=glass&adaptive=true&eq_color=rainbow&eq_style=wave")
+            self.assertEqual(resp.status_code, 200)
+            self.assertIn(b"#FF0000", resp.data)
+            self.assertIn(b"#FF00FF", resp.data)
+            self.assertIn(b"animation: rainbow 2.5s linear infinite", resp.data)
+
 
 if __name__ == "__main__":
     unittest.main()

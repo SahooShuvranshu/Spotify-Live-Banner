@@ -327,7 +327,7 @@ class WidgetGenerator:
             return ""
         css: str = ""
         if eq_color == "rainbow":
-            css += ".bar-container { animation-duration: 2s; }"
+            css += ".bar-container { animation: rainbow 2.5s linear infinite; }"
         if eq_style == EQ_STYLE.WAVE:
             bar_height = 22 if layout == LAYOUT.COMPACT else 26
             bar_width = "width: 7px;" if layout == LAYOUT.COMPACT else "width: 16px;"
@@ -338,10 +338,12 @@ class WidgetGenerator:
         elif layout == LAYOUT.COMPACT:
             css += ".bar { height: 22px; width: 7px; }"
         digest = blake2b(seed.encode("utf-8"), digest_size=16).digest()
+        spectrum_last = len(COLORS.SPECTRUM) - 1
         for i in range(bar_count):
             duration: int = 500 + (digest[i % len(digest)] % 251)
+            spectrum_idx = round(i * spectrum_last / max(1, bar_count - 1))
             background_color: str = (
-                COLORS.SPECTRUM[i % len(COLORS.SPECTRUM)] if eq_color == "rainbow" else eq_color
+                COLORS.SPECTRUM[spectrum_idx] if eq_color == "rainbow" else eq_color
             )
             if is_playing:
                 animation_style = f"animation-duration: {duration}ms;"
@@ -801,7 +803,8 @@ def prepare_widget_template_variables(
             except (ValueError, OSError):
                 dominant_color = COLORS.SPOTIFY_GREEN
             COLOR_CACHE.set(resolved_image_url, dominant_color)
-        eq_color = dominant_color
+        if eq_color != "rainbow":
+            eq_color = dominant_color
 
     eq_bars_html = WidgetGenerator.generate_eq_bars_html(
         parsed_args.bar_count,

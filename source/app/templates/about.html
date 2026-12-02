@@ -244,42 +244,6 @@
         margin: 0 auto 24px;
       }
 
-      /* Live Animated Equalizer */
-      .hero-eq {
-        display: inline-flex;
-        align-items: flex-end;
-        gap: 5px;
-        height: 28px;
-        padding: 6px 16px;
-        border-radius: 999px;
-        background: rgba(0, 0, 0, 0.45);
-        border: 1px solid var(--rim);
-        margin-bottom: 26px;
-      }
-
-      .hero-eq span {
-        width: 4px;
-        height: 14px;
-        border-radius: 999px;
-        background: var(--accent);
-        transform-origin: bottom;
-        animation: eqBounce 0.9s ease-in-out infinite alternate;
-      }
-
-      .hero-eq span:nth-child(2) { animation-delay: 0.15s; height: 18px; }
-      .hero-eq span:nth-child(3) { animation-delay: 0.3s; height: 11px; }
-      .hero-eq span:nth-child(4) { animation-delay: 0.08s; height: 20px; }
-      .hero-eq span:nth-child(5) { animation-delay: 0.42s; height: 13px; }
-      .hero-eq span:nth-child(6) { animation-delay: 0.22s; height: 17px; }
-      .hero-eq span:nth-child(7) { animation-delay: 0.35s; height: 10px; }
-      .hero-eq span:nth-child(8) { animation-delay: 0.12s; height: 16px; }
-      .hero-eq span:nth-child(9) { animation-delay: 0.28s; height: 12px; }
-
-      @keyframes eqBounce {
-        0% { transform: scaleY(0.28); opacity: 0.45; }
-        100% { transform: scaleY(1); opacity: 1; }
-      }
-
       .hero-actions {
         display: flex;
         justify-content: center;
@@ -856,7 +820,7 @@
         </a>
         <div class="nav-links">
           <a href="#builder">Studio</a>
-          <a href="#setup">.env Setup</a>
+          <a href="#setup">Config</a>
           <a href="#providers">Providers</a>
           <a href="#deploy">Deploy</a>
           <a href="#gallery">Gallery</a>
@@ -870,12 +834,9 @@
         <div class="hero-chip"><span class="dot"></span> Free &amp; Keyless with ListenBrainz • Pure SVG</div>
         <h1>Your Music, Frosted in Real Time.</h1>
         <p>Server-rendered green &amp; black SVG playback banners crafted for GitHub profiles and personal sites. Powered by <strong>ListenBrainz</strong>, <strong>Spotify</strong>, and <strong>Last.fm</strong>.</p>
-        <div class="hero-eq" aria-hidden="true">
-          <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
-        </div>
         <div class="hero-actions">
           <a href="#builder" class="btn btn-apple">Open Studio Builder</a>
-          <a href="#setup" class="btn btn-glass">Quick .env Setup</a>
+          <a href="#setup" class="btn btn-glass">Quick Config</a>
           <a href="https://github.com/SahooShuvranshu/Spotify-Live-Banner" class="btn btn-glass" target="_blank" rel="noopener">View Source</a>
         </div>
       </header>
@@ -1225,7 +1186,9 @@
           if (eqStyle !== "bars") params.set("eq_style", eqStyle);
           if (provider !== "auto") params.set("provider", provider);
           if (source !== "auto") params.set("source", source);
-          if (eq !== "1ED760") params.set("eq_color", eq);
+          if (eq !== "1ED760" || theme === "tokyo" || theme === "catppuccin" || theme === "retro" || theme === "apple") {
+            params.set("eq_color", eq);
+          }
           if (!document.getElementById("opt-recent").checked) params.set("recently_playing", "false");
           if (document.getElementById("opt-adaptive").checked) params.set("adaptive", "true");
           if (document.getElementById("opt-blur").checked) params.set("blur", "true");
