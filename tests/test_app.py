@@ -418,6 +418,88 @@ class TestSpotifyLiveBanner(unittest.TestCase):
             self.assertIn(b"#FF00FF", resp.data)
             self.assertIn(b"animation: rainbow 2.5s linear infinite", resp.data)
 
+    def test_album_art_fallbacks_include_spotify_oembed_and_deezer(self) -> None:
+        from app.modules.functions import (
+            ART_URL_CACHE,
+            get_base_64_track_image_with_url,
+            normalize_listenbrainz_track,
+        )
+
+        ART_URL_CACHE.clear()
+        with patch("app.modules.functions.get_itunes_cover_art", return_value=""), \
+             patch("app.modules.functions.get_deezer_cover_art", return_value="https://e-cdns-images.dzcdn.net/images/cover/abc/500x500.jpg"):
+            track = normalize_listenbrainz_track(
+                {
+                    "track_metadata": {
+                        "track_name": "Indie Song",
+                        "artist_name": "Indie Artist",
+                        "additional_info": {},
+                    }
+                }
+            )
+        self.assertEqual(
+            track["album"]["images"][0]["url"],
+            "https://e-cdns-images.dzcdn.net/images/cover/abc/500x500.jpg",
+        )
+
+        # Primary Cover Art Archive 404s -> falls back to Spotify oEmbed -> iTunes -> Deezer
+        fake_track = {
+            "name": "Test Track",
+            "artists": [{"name": "Test Artist"}],
+            "id": "43iIQbw5hx986dUEZbr3eN",
+            "album": {"images": [{"url": "https://coverartarchive.org/release/missing/front-250"}]},
+        }
+
+        def fake_load(url: str) -> str:
+            if "coverartarchive.org" in url:
+                raise OSError("404")
+            return f"B64:{url}"
+
+        with patch("app.modules.functions.get_spotify_oembed_cover_art", return_value="https://i.scdn.co/image/test"), \
+             patch("app.modules.functions.get_itunes_cover_art", return_value=""), \
+             patch("app.modules.functions.get_deezer_cover_art", return_value=""), \
+             patch("app.modules.functions.ImageLoader.load_base_64_image_from_url", side_effect=fake_load):
+            encoded, resolved_url = get_base_64_track_image_with_url(fake_track, is_playing=True)
+        self.assertEqual(encoded, "B64:https://i.scdn.co/image/test")
+        self.assertEqual(resolved_url, "https://i.scdn.co/image/test")
+
+    def test_auto_provider_prefers_live_across_all_providers_before_recent(self) -> None:
+        from app.modules.functions import TRACK_CACHE, _fetch_track_with_provider
+        from app.modules.parsed_arguments import PROVIDER
+
+        TRACK_CACHE.clear()
+        with patch("app.modules.functions.ENV_VARS.has_spotify", return_value=True), \
+             patch("app.modules.functions.ENV_VARS.CLIENT_ID", "cid"), \
+             patch("app.modules.functions.ENV_VARS.CLIENT_SECRET", "csec"), \
+             patch("app.modules.functions.ENV_VARS.REFRESH_TOKEN", "rtok"), \
+             patch("app.modules.functions.ENV_VARS.LISTENBRAINZ_USERNAME", "SahooShuvransu"), \
+             patch(
+                 "app.modules.functions.get_spotify_track",
+                 side_effect=lambda _api, recent: {"name": "Old Spotify"} if recent else None,
+             ), \
+             patch(
+                 "app.modules.functions.get_listenbrainz_track",
+                 side_effect=lambda _api, recent: {"name": "Live YMusic", "is_live": True},
+             ):
+            track, provider = _fetch_track_with_provider(PROVIDER.AUTO, recently_playing=True)
+        self.assertEqual(provider, "listenbrainz")
+        self.assertEqual(track["name"], "Live YMusic")
+
+        # When nothing is live anywhere, recent fallback still works across providers
+        with patch("app.modules.functions.ENV_VARS.has_spotify", return_value=False), \
+             patch("app.modules.functions.ENV_VARS.LISTENBRAINZ_USERNAME", "SahooShuvransu"), \
+             patch("app.modules.functions.ENV_VARS.has_lastfm", return_value=True), \
+             patch("app.modules.functions.ENV_VARS.LASTFM_API_KEY", "k"), \
+             patch("app.modules.functions.ENV_VARS.LASTFM_USERNAME", "u"), \
+             patch("app.modules.functions.get_listenbrainz_track", return_value=None), \
+             patch(
+                 "app.modules.functions.get_lastfm_track",
+                 side_effect=lambda _api, recent: {"name": "Lastfm Recent", "is_live": False} if recent else None,
+             ):
+            track, provider = _fetch_track_with_provider(PROVIDER.AUTO, recently_playing=True)
+        self.assertEqual(provider, "lastfm")
+        self.assertEqual(track["name"], "Lastfm Recent")
+
 
 if __name__ == "__main__":
     unittest.main()

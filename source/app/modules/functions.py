@@ -480,6 +480,59 @@ def get_itunes_cover_art(artist: str, track_name: str) -> str:
     return ""
 
 
+def get_deezer_cover_art(artist: str, track_name: str) -> str:
+    """Fetch album art URL from the free, keyless Deezer Search API (cached)."""
+    if not artist and not track_name:
+        return ""
+    cache_key = f"deezer:{artist.lower()}:{track_name.lower()}"
+    cached = ART_URL_CACHE.get(cache_key)
+    if cached is not None:
+        return cached
+    query = f'artist:"{artist}" track:"{track_name}"' if artist and track_name else f"{artist} {track_name}".strip()
+    try:
+        response = HTTP_SESSION.get(
+            url="https://api.deezer.com/search",
+            params={"q": query, "limit": "1"},
+            timeout=HTTP_TIMEOUT_SECONDS,
+        )
+        response.raise_for_status()
+        results = response_json_object(response).get("data", [])
+        if results and isinstance(results[0], dict):
+            album = results[0].get("album") or {}
+            if isinstance(album, dict):
+                art_url = album.get("cover_big") or album.get("cover_medium") or album.get("cover") or ""
+                if isinstance(art_url, str) and art_url.startswith("https://"):
+                    ART_URL_CACHE.set(cache_key, art_url)
+                    return art_url
+    except (RequestException, ValueError, TypeError):
+        return ""
+    return ""
+
+
+def get_spotify_oembed_cover_art(spotify_track_id: str) -> str:
+    """Fetch Spotify track artwork URL via public keyless oEmbed endpoint (cached)."""
+    if not spotify_track_id:
+        return ""
+    cache_key = f"sp_oembed:{spotify_track_id}"
+    cached = ART_URL_CACHE.get(cache_key)
+    if cached is not None:
+        return cached
+    try:
+        response = HTTP_SESSION.get(
+            url="https://open.spotify.com/oembed",
+            params={"url": f"https://open.spotify.com/track/{spotify_track_id}"},
+            timeout=HTTP_TIMEOUT_SECONDS,
+        )
+        response.raise_for_status()
+        thumb = response_json_object(response).get("thumbnail_url", "")
+        if isinstance(thumb, str) and thumb.startswith("https://"):
+            ART_URL_CACHE.set(cache_key, thumb)
+            return thumb
+    except (RequestException, ValueError, TypeError):
+        return ""
+    return ""
+
+
 def extract_youtube_video_id(origin_url: str) -> str:
     """Extract a YouTube video ID from standard, short, or YT Music URLs."""
     if not origin_url:
@@ -565,24 +618,31 @@ def normalize_listenbrainz_track(listen: dict[str, Any], is_live: bool = False) 
         or additional_info.get("release_mbid")
         or mbid_mapping.get("release_mbid")
     )
+    release_group_mbid = mbid_mapping.get("release_group_mbid")
+    spotify_raw = str(additional_info.get("spotify_id") or origin_url)
+    sp_match = SPOTIFY_TRACK_PATTERN.search(spotify_raw)
+    spotify_track_id = sp_match.group(1) if sp_match else None
+    spotify_uri = f"spotify:track:{spotify_track_id}" if spotify_track_id else None
 
     image_url = ""
     if release_mbid:
         image_url = f"https://coverartarchive.org/release/{release_mbid}/front-250"
+    if not image_url and release_group_mbid:
+        image_url = f"https://coverartarchive.org/release-group/{release_group_mbid}/front-250"
     if not image_url:
         yt_id = extract_youtube_video_id(origin_url)
         if yt_id:
             image_url = f"https://i.ytimg.com/vi/{yt_id}/hqdefault.jpg"
     if not image_url and detected_source == "soundcloud":
         image_url = get_soundcloud_cover_art(origin_url)
+    if not image_url and spotify_track_id:
+        image_url = get_spotify_oembed_cover_art(spotify_track_id)
     if not image_url:
         image_url = get_itunes_cover_art(artist_name, track_name)
+    if not image_url:
+        image_url = get_deezer_cover_art(artist_name, track_name)
 
     album_images = [{"url": image_url}] * 3 if image_url else []
-    spotify_raw = str(additional_info.get("spotify_id") or origin_url)
-    sp_match = SPOTIFY_TRACK_PATTERN.search(spotify_raw)
-    spotify_track_id = sp_match.group(1) if sp_match else None
-    spotify_uri = f"spotify:track:{spotify_track_id}" if spotify_track_id else None
 
     return {
         "name": track_name,
@@ -680,40 +740,57 @@ def _fetch_track_with_provider(
         except (RequestException, RuntimeError) as exc:
             listenbrainz_error = exc
 
-    if ENV_VARS.has_spotify():
-        try:
-            spotify_api = SpotifyAPI(
-                client_id=ENV_VARS.CLIENT_ID or "",
-                client_secret=ENV_VARS.CLIENT_SECRET or "",
-                refresh_token=ENV_VARS.REFRESH_TOKEN or "",
-            )
-            spotify_track = get_spotify_track(spotify_api, recently_playing)
-            if spotify_track:
-                return spotify_track, "spotify"
-            succeeded_provider = "spotify"
-        except RequestException as exc:
-            spotify_error = exc
+    def _query_configured(include_recent: bool) -> tuple[dict[str, Any], str] | None:
+        nonlocal spotify_error, listenbrainz_error, lastfm_error, succeeded_provider
+        if ENV_VARS.has_spotify():
+            try:
+                spotify_api = SpotifyAPI(
+                    client_id=ENV_VARS.CLIENT_ID or "",
+                    client_secret=ENV_VARS.CLIENT_SECRET or "",
+                    refresh_token=ENV_VARS.REFRESH_TOKEN or "",
+                )
+                spotify_track = get_spotify_track(spotify_api, include_recent)
+                if spotify_track:
+                    return spotify_track, "spotify"
+                succeeded_provider = succeeded_provider or "spotify"
+            except RequestException as exc:
+                spotify_error = exc
 
-    if lb_username:
-        try:
-            lb_api = ListenBrainzAPI(username=lb_username)
-            lb_track = get_listenbrainz_track(lb_api, recently_playing)
-            if lb_track:
-                return lb_track, "listenbrainz"
-            succeeded_provider = succeeded_provider or "listenbrainz"
-        except (RequestException, RuntimeError) as exc:
-            listenbrainz_error = exc
+        if lb_username:
+            try:
+                lb_api = ListenBrainzAPI(username=lb_username)
+                lb_track = get_listenbrainz_track(lb_api, include_recent)
+                if lb_track:
+                    return lb_track, "listenbrainz"
+                succeeded_provider = succeeded_provider or "listenbrainz"
+            except (RequestException, RuntimeError) as exc:
+                listenbrainz_error = exc
 
-    if ENV_VARS.has_lastfm():
-        try:
-            lastfm_api = LastFMAPI(
-                api_key=ENV_VARS.LASTFM_API_KEY or "",
-                username=ENV_VARS.LASTFM_USERNAME or "",
-            )
-            track = get_lastfm_track(lastfm_api, recently_playing)
-            return (track or {}), "lastfm"
-        except (RequestException, RuntimeError) as exc:
-            lastfm_error = exc
+        if ENV_VARS.has_lastfm():
+            try:
+                lastfm_api = LastFMAPI(
+                    api_key=ENV_VARS.LASTFM_API_KEY or "",
+                    username=ENV_VARS.LASTFM_USERNAME or "",
+                )
+                lastfm_track = get_lastfm_track(lastfm_api, include_recent)
+                if lastfm_track:
+                    return lastfm_track, "lastfm"
+                succeeded_provider = succeeded_provider or "lastfm"
+            except (RequestException, RuntimeError) as exc:
+                lastfm_error = exc
+
+        return None
+
+    # Pass 1: prefer any provider that is actively playing right now.
+    live_match = _query_configured(include_recent=False)
+    if live_match is not None:
+        return live_match
+
+    # Pass 2: if nothing is live anywhere, fall back to last-played track across configured providers.
+    if recently_playing:
+        recent_match = _query_configured(include_recent=True)
+        if recent_match is not None:
+            return recent_match
 
     if succeeded_provider is not None:
         return {}, succeeded_provider
@@ -744,12 +821,19 @@ def get_base_64_track_image_with_url(
             track_name = str(track.get("name") or "")
             artists = track.get("artists") or []
             artist_name = str(artists[0].get("name") or "") if artists and isinstance(artists[0], dict) else ""
-            itunes_url = get_itunes_cover_art(artist_name, track_name)
-            if itunes_url and itunes_url != album_image_url:
+            spotify_track_id = str(track.get("id") or "")
+            fallback_urls = []
+            if spotify_track_id:
+                fallback_urls.append(get_spotify_oembed_cover_art(spotify_track_id))
+            fallback_urls.append(get_itunes_cover_art(artist_name, track_name))
+            fallback_urls.append(get_deezer_cover_art(artist_name, track_name))
+            for fallback_url in fallback_urls:
+                if not fallback_url or fallback_url == album_image_url:
+                    continue
                 try:
-                    return ImageLoader.load_base_64_image_from_url(itunes_url), itunes_url
+                    return ImageLoader.load_base_64_image_from_url(fallback_url), fallback_url
                 except (RequestException, OSError, ValueError, RuntimeError) as fallback_exc:
-                    logger.debug("iTunes cover fetch failed (%s): %s", itunes_url, fallback_exc)
+                    logger.debug("Fallback cover fetch failed (%s): %s", fallback_url, fallback_exc)
             return BASE_64.PLACEHOLDER_IMAGE, None
     return BASE_64.SPOTIFY_LOGO, None
 
