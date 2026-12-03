@@ -500,6 +500,90 @@ class TestSpotifyLiveBanner(unittest.TestCase):
         self.assertEqual(provider, "lastfm")
         self.assertEqual(track["name"], "Lastfm Recent")
 
+    def test_auto_provider_picks_newest_recent_timestamp_and_cleans_title(self) -> None:
+        from app.modules.functions import (
+            TRACK_CACHE,
+            _fetch_track_with_provider,
+            clean_track_title,
+        )
+        from app.modules.parsed_arguments import PROVIDER
+
+        self.assertEqual(clean_track_title("JAWNY - Honeypie (Official Video)", "JAWNY"), "Honeypie")
+        self.assertEqual(clean_track_title("Midnight City [Lyrics]", "M83"), "Midnight City")
+
+        TRACK_CACHE.clear()
+        with patch("app.modules.functions.ENV_VARS.has_spotify", return_value=True), \
+             patch("app.modules.functions.ENV_VARS.CLIENT_ID", "cid"), \
+             patch("app.modules.functions.ENV_VARS.CLIENT_SECRET", "csec"), \
+             patch("app.modules.functions.ENV_VARS.REFRESH_TOKEN", "rtok"), \
+             patch("app.modules.functions.ENV_VARS.LISTENBRAINZ_USERNAME", "SahooShuvransu"), \
+             patch(
+                 "app.modules.functions.get_spotify_track",
+                 side_effect=lambda _api, recent: {"name": "Old Spotify", "played_at": 1000} if recent else None,
+             ), \
+             patch(
+                 "app.modules.functions.get_listenbrainz_track",
+                 side_effect=lambda _api, recent: {"name": "Newer YMusic", "played_at": 2000} if recent else None,
+             ):
+            track, provider = _fetch_track_with_provider(PROVIDER.AUTO, recently_playing=True)
+        self.assertEqual(provider, "listenbrainz")
+        self.assertEqual(track["name"], "Newer YMusic")
+
+    def test_progress_bar_clean_title_and_history_layout(self) -> None:
+        with patch("app.modules.functions.ENV_VARS.LISTENBRAINZ_USERNAME", "SahooShuvransu"), \
+             patch(
+                 "app.modules.functions.ListenBrainzAPI.get_playing_now",
+                 return_value={
+                     "payload": {
+                         "listens": [
+                             {
+                                 "listened_at": 1700000000,
+                                 "track_metadata": {
+                                     "track_name": "JAWNY - Honeypie (Official Video)",
+                                     "artist_name": "JAWNY",
+                                     "additional_info": {
+                                         "duration_ms": 180000,
+                                         "release_mbid": "mbid-1",
+                                     },
+                                 },
+                             }
+                         ]
+                     }
+                 },
+             ), \
+             patch(
+                 "app.modules.functions.ListenBrainzAPI.get_recent_listens",
+                 return_value={
+                     "payload": {
+                         "listens": [
+                             {"track_metadata": {"track_name": "Track Two", "artist_name": "Artist B"}},
+                             {"track_metadata": {"track_name": "Track Three", "artist_name": "Artist C"}},
+                         ]
+                     }
+                 },
+             ), \
+             patch("app.modules.functions.ImageLoader.load_base_64_image_from_url", return_value="AAAA"):
+            resp_prog = self.client.get("/?provider=listenbrainz&progress=true&clean_title=true")
+            self.assertEqual(resp_prog.status_code, 200)
+            self.assertIn(b"progress-track", resp_prog.data)
+            self.assertIn(b"Honeypie", resp_prog.data)
+            self.assertNotIn(b"(Official Video)", resp_prog.data)
+
+            resp_hist = self.client.get("/?provider=listenbrainz&layout=history&clean_title=true")
+            self.assertEqual(resp_hist.status_code, 200)
+            self.assertIn(b'height="236"', resp_hist.data)
+            self.assertIn(b"history-list", resp_hist.data)
+            self.assertIn(b"Track Two", resp_hist.data)
+            self.assertIn(b"Track Three", resp_hist.data)
+
+            resp_ym = self.client.get("/?provider=listenbrainz&source=ymusic")
+            self.assertEqual(resp_ym.status_code, 200)
+            self.assertIn(b"#FF1E42", resp_ym.data)
+
+            resp_nuc = self.client.get("/?provider=listenbrainz&source=nuclear")
+            self.assertEqual(resp_nuc.status_code, 200)
+            self.assertIn(b"#38BDF8", resp_nuc.data)
+
 
 if __name__ == "__main__":
     unittest.main()

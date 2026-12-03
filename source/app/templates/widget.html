@@ -1,3 +1,24 @@
+{% macro platform_svg(src, sz) -%}
+  {% if src == 'youtube' %}
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="{{ sz }}" height="{{ sz }}"><path fill="#FF0000" d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2C0 8.1 0 12 0 12s0 3.9.5 5.8a3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1c.5-1.9.5-5.8.5-5.8s0-3.9-.5-5.8z"/><path fill="#FFF" d="M9.6 15.6V8.4L15.8 12l-6.2 3.6z"/></svg>
+  {% elif src == 'ytmusic' %}
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="{{ sz }}" height="{{ sz }}"><circle cx="12" cy="12" r="11" fill="#FF0000"/><circle cx="12" cy="12" r="6.5" fill="none" stroke="#FFF" stroke-width="1.3"/><path fill="#FFF" d="M10 15.2V8.8L15.6 12z"/></svg>
+  {% elif src == 'ymusic' %}
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="{{ sz }}" height="{{ sz }}"><rect width="24" height="24" rx="6" fill="#FF1E42"/><path fill="none" stroke="#FFF" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" d="M7.5 6.8L12 12.2l4.5-5.4M12 12.2v5.6"/></svg>
+  {% elif src == 'nuclear' %}
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="{{ sz }}" height="{{ sz }}"><circle cx="12" cy="12" r="11" fill="#0F172A" stroke="#38BDF8" stroke-width="1.4"/><circle cx="12" cy="12" r="2.2" fill="#38BDF8"/><ellipse cx="12" cy="12" rx="7.6" ry="3.1" fill="none" stroke="#38BDF8" stroke-width="1.3" transform="rotate(30 12 12)"/><ellipse cx="12" cy="12" rx="7.6" ry="3.1" fill="none" stroke="#38BDF8" stroke-width="1.3" transform="rotate(-30 12 12)"/><ellipse cx="12" cy="12" rx="7.6" ry="3.1" fill="none" stroke="#38BDF8" stroke-width="1.3" transform="rotate(90 12 12)"/></svg>
+  {% elif src == 'soundcloud' %}
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="{{ sz }}" height="{{ sz }}"><path fill="#FF5500" d="M11.5 7.5a4.5 4.5 0 0 1 8.6 1.5 3 3 0 0 1-.1 6H11.5v-7.5zm-2 1.5h1.2v6H9.5V9zm-2.2 1.5h1.2v4.5H7.3v-4.5zm-2.2 1.2h1.2v3.3H5.1v-3.3zM3 12.7h1.1v2.3H3v-2.3z"/></svg>
+  {% elif src == 'apple' %}
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="{{ sz }}" height="{{ sz }}"><rect width="24" height="24" rx="6" fill="#FA243C"/><path fill="#FFF" d="M16.5 6.2l-7 1.5v7.6a2.3 2.3 0 1 1-1.5-2.1V6.8l9.5-2v9.1a2.3 2.3 0 1 1-1.5-2.1V6.2z"/></svg>
+  {% elif src == 'listenbrainz' %}
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="{{ sz }}" height="{{ sz }}"><polygon points="12,2 21,7 21,17 12,22 3,17 3,7" fill="#353070"/><polygon points="12,5 18,8.5 18,15.5 12,19 6,15.5 6,8.5" fill="#EB743B"/></svg>
+  {% elif src == 'lastfm' %}
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="{{ sz }}" height="{{ sz }}"><rect width="24" height="24" rx="5" fill="#D51007"/><path fill="#FFF" d="M10.8 15.5c-1.7 0-3-1.4-3-3.5s1.3-3.5 3-3.5c1.3 0 2.3.8 2.7 2l1.8-.4c-.6-2-2.3-3.3-4.5-3.3C8 6.8 6 9 6 12s2 5.2 4.8 5.2c1.6 0 2.8-.6 3.7-1.7l-1.3-1.1c-.6.7-1.4 1.1-2.4 1.1zm5.7-3.8c-.9-.3-1.3-.6-1.3-1.1 0-.5.5-.9 1.2-.9.8 0 1.3.4 1.5 1l1.5-.5c-.4-1.3-1.5-2.1-3-2.1-1.7 0-2.9 1-2.9 2.5 0 1.4.9 2.1 2.4 2.6.9.3 1.3.6 1.3 1.2 0 .6-.6 1-1.4 1-.9 0-1.6-.4-1.8-1.2l-1.6.4c.4 1.6 1.7 2.4 3.4 2.4 1.8 0 3.1-1 3.1-2.6 0-1.5-.9-2.2-2.4-2.7z"/></svg>
+  {% else %}
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="{{ sz }}" height="{{ sz }}"><circle fill="#1ED760" cx="50" cy="50" r="50"/><path d="M28 38c16-6 35-4 46 3" fill="none" stroke="#000" stroke-width="7" stroke-linecap="round"/><path d="M28 52c16-4 31-2 42 3" fill="none" stroke="#000" stroke-width="7" stroke-linecap="round"/><path d="M28 66c13-3 26-2 36 3" fill="none" stroke="#000" stroke-width="7" stroke-linecap="round"/></svg>
+  {% endif %}
+{%- endmacro %}
 <svg
   width="{{ width }}"
   height="{{ height }}"
@@ -292,6 +313,83 @@
         .bar:not(:first-child) {
             margin-left: {{ '4px' if layout == 'compact' else '5px' }};
         }
+        .progress-track {
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            height: 3px;
+            background: rgba(148, 163, 184, 0.2);
+            z-index: 2;
+        }
+        .progress-fill {
+            height: 100%;
+            border-radius: 0 2px 2px 0;
+        }
+        .history-wrap {
+            display: flex;
+            flex-direction: column;
+            width: 100%;
+            height: 100%;
+            justify-content: space-between;
+            gap: 8px;
+        }
+        .history-head {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            min-width: 0;
+        }
+        .history-cover {
+            width: 46px;
+            height: 46px;
+            border-radius: 8px;
+            object-fit: cover;
+            flex-shrink: 0;
+        }
+        .history-head-info {
+            flex: 1;
+            min-width: 0;
+        }
+        .history-head-info h1 {
+            font-size: 16px;
+        }
+        .history-head-info p {
+            font-size: 12px;
+        }
+        .history-list {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            border-top: 1px solid rgba(148, 163, 184, 0.18);
+            padding-top: 7px;
+        }
+        .history-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            min-width: 0;
+            font-size: 12px;
+        }
+        .history-row-title {
+            color: {{ title_color }};
+            font-weight: 500;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            flex: 1;
+            min-width: 0;
+        }
+        .history-row-artist {
+            color: {{ subtitle_color }};
+            font-size: 11px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 42%;
+            flex-shrink: 0;
+        }
         @keyframes spin {
             100% { transform: rotate(360deg); }
         }
@@ -315,6 +413,38 @@
           <div class="blur-layer"></div>
           {% endif %}
           <div class="content-overlay">
+            {% if layout == 'history' %}
+            <div class="history-wrap">
+              <div class="history-head">
+                <img
+                  class="history-cover"
+                  src="data:image/png;base64, {{base_64_track_image}}"
+                  alt="Cover Image"
+                />
+                <div class="history-head-info">
+                  <div class="meta-row" style="margin-bottom: 2px;">
+                    <span class="platform-icon" aria-hidden="true">{{ platform_svg(source_name, 14) }}</span>
+                    {% if is_playing %}
+                    <span class="status-pill">{{ '● LIVE' if is_live else 'RECENT' }}</span>
+                    {% endif %}
+                  </div>
+                  <h1>{{track_name}}</h1>
+                  <p>{{track_artist}}</p>
+                </div>
+                {% if eq_bars_html %}
+                <div class="bar-container">{{eq_bars_html|safe}}</div>
+                {% endif %}
+              </div>
+              <div class="history-list">
+                {% for item in history_items %}
+                <div class="history-row">
+                  <span class="history-row-title">{{ '● ' if item.is_live else '' }}{{ item.name }}</span>
+                  <span class="history-row-artist">{{ item.artist }}</span>
+                </div>
+                {% endfor %}
+              </div>
+            </div>
+            {% else %}
             {% if base_64_scan_code and layout == 'card' %}
             <div class="scan-wrap">
               <img
@@ -334,23 +464,7 @@
                 <div class="info">
                   {% if layout != 'compact' %}
                   <div class="meta-row">
-                    <span class="platform-icon" aria-hidden="true">
-                      {% if source_name == 'youtube' %}
-                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16"><path fill="#FF0000" d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2C0 8.1 0 12 0 12s0 3.9.5 5.8a3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1c.5-1.9.5-5.8.5-5.8s0-3.9-.5-5.8z"/><path fill="#FFF" d="M9.6 15.6V8.4L15.8 12l-6.2 3.6z"/></svg>
-                      {% elif source_name == 'ytmusic' %}
-                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16"><circle cx="12" cy="12" r="11" fill="#FF0000"/><circle cx="12" cy="12" r="6.5" fill="none" stroke="#FFF" stroke-width="1.3"/><path fill="#FFF" d="M10 15.2V8.8L15.6 12z"/></svg>
-                      {% elif source_name == 'soundcloud' %}
-                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16"><path fill="#FF5500" d="M11.5 7.5a4.5 4.5 0 0 1 8.6 1.5 3 3 0 0 1-.1 6H11.5v-7.5zm-2 1.5h1.2v6H9.5V9zm-2.2 1.5h1.2v4.5H7.3v-4.5zm-2.2 1.2h1.2v3.3H5.1v-3.3zM3 12.7h1.1v2.3H3v-2.3z"/></svg>
-                      {% elif source_name == 'apple' %}
-                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16"><rect width="24" height="24" rx="6" fill="#FA243C"/><path fill="#FFF" d="M16.5 6.2l-7 1.5v7.6a2.3 2.3 0 1 1-1.5-2.1V6.8l9.5-2v9.1a2.3 2.3 0 1 1-1.5-2.1V6.2z"/></svg>
-                      {% elif source_name == 'listenbrainz' %}
-                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16"><polygon points="12,2 21,7 21,17 12,22 3,17 3,7" fill="#353070"/><polygon points="12,5 18,8.5 18,15.5 12,19 6,15.5 6,8.5" fill="#EB743B"/></svg>
-                      {% elif source_name == 'lastfm' %}
-                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16"><rect width="24" height="24" rx="5" fill="#D51007"/><path fill="#FFF" d="M10.8 15.5c-1.7 0-3-1.4-3-3.5s1.3-3.5 3-3.5c1.3 0 2.3.8 2.7 2l1.8-.4c-.6-2-2.3-3.3-4.5-3.3C8 6.8 6 9 6 12s2 5.2 4.8 5.2c1.6 0 2.8-.6 3.7-1.7l-1.3-1.1c-.6.7-1.4 1.1-2.4 1.1zm5.7-3.8c-.9-.3-1.3-.6-1.3-1.1 0-.5.5-.9 1.2-.9.8 0 1.3.4 1.5 1l1.5-.5c-.4-1.3-1.5-2.1-3-2.1-1.7 0-2.9 1-2.9 2.5 0 1.4.9 2.1 2.4 2.6.9.3 1.3.6 1.3 1.2 0 .6-.6 1-1.4 1-.9 0-1.6-.4-1.8-1.2l-1.6.4c.4 1.6 1.7 2.4 3.4 2.4 1.8 0 3.1-1 3.1-2.6 0-1.5-.9-2.2-2.4-2.7z"/></svg>
-                      {% else %}
-                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="16" height="16"><circle fill="#1ED760" cx="50" cy="50" r="50"/><path d="M28 38c16-6 35-4 46 3" fill="none" stroke="#000" stroke-width="7" stroke-linecap="round"/><path d="M28 52c16-4 31-2 42 3" fill="none" stroke="#000" stroke-width="7" stroke-linecap="round"/><path d="M28 66c13-3 26-2 36 3" fill="none" stroke="#000" stroke-width="7" stroke-linecap="round"/></svg>
-                      {% endif %}
-                    </span>
+                    <span class="platform-icon" aria-hidden="true">{{ platform_svg(source_name, 16) }}</span>
                     {% if is_playing %}
                     <span class="status-pill">{{ '● LIVE' if is_live else 'RECENT' }}</span>
                     {% endif %}
@@ -358,23 +472,7 @@
                   {% endif %}
                   <div class="top">
                     {% if layout == 'compact' %}
-                    <span class="platform-icon" aria-hidden="true">
-                      {% if source_name == 'youtube' %}
-                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="15" height="15"><path fill="#FF0000" d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2C0 8.1 0 12 0 12s0 3.9.5 5.8a3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1c.5-1.9.5-5.8.5-5.8s0-3.9-.5-5.8z"/><path fill="#FFF" d="M9.6 15.6V8.4L15.8 12l-6.2 3.6z"/></svg>
-                      {% elif source_name == 'ytmusic' %}
-                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="15" height="15"><circle cx="12" cy="12" r="11" fill="#FF0000"/><circle cx="12" cy="12" r="6.5" fill="none" stroke="#FFF" stroke-width="1.3"/><path fill="#FFF" d="M10 15.2V8.8L15.6 12z"/></svg>
-                      {% elif source_name == 'soundcloud' %}
-                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="15" height="15"><path fill="#FF5500" d="M11.5 7.5a4.5 4.5 0 0 1 8.6 1.5 3 3 0 0 1-.1 6H11.5v-7.5zm-2 1.5h1.2v6H9.5V9zm-2.2 1.5h1.2v4.5H7.3v-4.5zm-2.2 1.2h1.2v3.3H5.1v-3.3zM3 12.7h1.1v2.3H3v-2.3z"/></svg>
-                      {% elif source_name == 'apple' %}
-                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="15" height="15"><rect width="24" height="24" rx="6" fill="#FA243C"/><path fill="#FFF" d="M16.5 6.2l-7 1.5v7.6a2.3 2.3 0 1 1-1.5-2.1V6.8l9.5-2v9.1a2.3 2.3 0 1 1-1.5-2.1V6.2z"/></svg>
-                      {% elif source_name == 'listenbrainz' %}
-                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="15" height="15"><polygon points="12,2 21,7 21,17 12,22 3,17 3,7" fill="#353070"/><polygon points="12,5 18,8.5 18,15.5 12,19 6,15.5 6,8.5" fill="#EB743B"/></svg>
-                      {% elif source_name == 'lastfm' %}
-                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="15" height="15"><rect width="24" height="24" rx="5" fill="#D51007"/><path fill="#FFF" d="M10.8 15.5c-1.7 0-3-1.4-3-3.5s1.3-3.5 3-3.5c1.3 0 2.3.8 2.7 2l1.8-.4c-.6-2-2.3-3.3-4.5-3.3C8 6.8 6 9 6 12s2 5.2 4.8 5.2c1.6 0 2.8-.6 3.7-1.7l-1.3-1.1c-.6.7-1.4 1.1-2.4 1.1zm5.7-3.8c-.9-.3-1.3-.6-1.3-1.1 0-.5.5-.9 1.2-.9.8 0 1.3.4 1.5 1l1.5-.5c-.4-1.3-1.5-2.1-3-2.1-1.7 0-2.9 1-2.9 2.5 0 1.4.9 2.1 2.4 2.6.9.3 1.3.6 1.3 1.2 0 .6-.6 1-1.4 1-.9 0-1.6-.4-1.8-1.2l-1.6.4c.4 1.6 1.7 2.4 3.4 2.4 1.8 0 3.1-1 3.1-2.6 0-1.5-.9-2.2-2.4-2.7z"/></svg>
-                      {% else %}
-                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="15" height="15"><circle fill="#1ED760" cx="50" cy="50" r="50"/><path d="M28 38c16-6 35-4 46 3" fill="none" stroke="#000" stroke-width="7" stroke-linecap="round"/><path d="M28 52c16-4 31-2 42 3" fill="none" stroke="#000" stroke-width="7" stroke-linecap="round"/><path d="M28 66c13-3 26-2 36 3" fill="none" stroke="#000" stroke-width="7" stroke-linecap="round"/></svg>
-                      {% endif %}
-                    </span>
+                    <span class="platform-icon" aria-hidden="true">{{ platform_svg(source_name, 15) }}</span>
                     {% endif %}
                     <h1>{{track_name}}</h1>
                   </div>
@@ -385,7 +483,13 @@
                 {% endif %}
               </section>
             </aside>
+            {% endif %}
           </div>
+          {% if show_progress %}
+          <div class="progress-track" aria-hidden="true">
+            <div class="progress-fill" style="width: {{ progress_pct }}%; background: {{ progress_color }};"></div>
+          </div>
+          {% endif %}
         </main>
       </a>
     </div>

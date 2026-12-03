@@ -4,6 +4,7 @@ import threading
 from base64 import b64decode, b64encode
 from collections import OrderedDict
 from collections.abc import Callable
+from datetime import datetime
 from hashlib import blake2b
 from io import BytesIO
 from time import sleep, time
@@ -23,6 +24,11 @@ from werkzeug.datastructures import MultiDict
 
 SPOTIFY_TRACK_PATTERN = re.compile(r"(?:open\.spotify\.com/track/|spotify:track:)([A-Za-z0-9]{22})")
 YT_ID_PATTERN = re.compile(r"^[A-Za-z0-9_-]{11}$")
+TITLE_NOISE_PATTERN = re.compile(
+    r"\s*[\(\[](?:official\s*(?:music\s*)?(?:video|audio|lyric(?:s)?(?:\s*video)?|visualizer)|"
+    r"lyric(?:s)?(?:\s*video)?|visualizer|audio|hd|4k|hq|mv|live\s*(?:session|video)?)[\)\]]",
+    re.IGNORECASE,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -186,14 +192,14 @@ class LastFMAPI:
         self.api_key = api_key
         self.username = username
 
-    def get_recent_tracks(self) -> dict[str, Any]:
+    def get_recent_tracks(self, limit: int = 1) -> dict[str, Any]:
         """Get the most recent tracks for the user."""
         params: dict[str, str] = {
             "method": "user.getrecenttracks",
             "user": self.username,
             "api_key": self.api_key,
             "format": "json",
-            "limit": "1",
+            "limit": str(max(1, min(limit, 10))),
         }
         response = request_with_retry(
             lambda: HTTP_SESSION.get(
@@ -230,12 +236,12 @@ class ListenBrainzAPI:
         except ValueError:
             return {}
 
-    def get_recent_listens(self) -> dict[str, Any]:
-        """Get the most recent listen from ListenBrainz."""
+    def get_recent_listens(self, count: int = 1) -> dict[str, Any]:
+        """Get the most recent listens from ListenBrainz."""
         response = request_with_retry(
             lambda: HTTP_SESSION.get(
                 url=f"{self.BASE_URL}/user/{self._encoded_user}/listens",
-                params={"count": "1"},
+                params={"count": str(max(1, min(count, 10)))},
                 timeout=HTTP_TIMEOUT_SECONDS,
             )
         )
@@ -369,6 +375,27 @@ def parse_request_args(request_args: MultiDict[str, str]) -> ParsedArgs:
     parsed_request_args: dict[str, Any] = ParsedArgs.parse_request_args(request_args)
     return ParsedArgs(**parsed_request_args)
 
+def clean_track_title(title: str, artist: str = "") -> str:
+    """Strip common YouTube/video suffixes and redundant 'Artist - ' prefixes."""
+    cleaned = title.strip()
+    if artist:
+        prefix = f"{artist.strip()} - "
+        if cleaned.lower().startswith(prefix.lower()) and len(cleaned) > len(prefix):
+            cleaned = cleaned[len(prefix):].strip()
+    cleaned = TITLE_NOISE_PATTERN.sub("", cleaned)
+    return " ".join(cleaned.split()) or title
+
+
+def _parse_iso_timestamp(value: Any) -> int:
+    """Parse an ISO-8601 timestamp string into Unix seconds, returning 0 on failure."""
+    if not isinstance(value, str) or not value:
+        return 0
+    try:
+        return int(datetime.fromisoformat(value).timestamp())
+    except ValueError:
+        return 0
+
+
 def get_spotify_track(spotify_api: SpotifyAPI, recently_playing: bool = False) -> dict[str, Any] | None:
     """Get the currently playing track from Spotify, with optional fallback to recently played."""
     now_playing: dict[str, Any] = spotify_api.make_request(
@@ -380,7 +407,13 @@ def get_spotify_track(spotify_api: SpotifyAPI, recently_playing: bool = False) -
 
     # If something is playing, return it
     if isinstance(now_playing_track, dict) and is_active:
-        return {**now_playing_track, "is_live": True}
+        progress_ms = now_playing.get("progress_ms")
+        return {
+            **now_playing_track,
+            "is_live": True,
+            "played_at": int(time()),
+            "progress_ms": int(progress_ms) if isinstance(progress_ms, (int, float)) else 0,
+        }
 
     # If nothing is playing and we don't want history, return None (Not Listening)
     if not recently_playing:
@@ -397,7 +430,12 @@ def get_spotify_track(spotify_api: SpotifyAPI, recently_playing: bool = False) -
     # Strictly return the track dictionary or None
     track_item = items[0].get("track")
     if isinstance(track_item, dict):
-        return {**track_item, "is_live": False}
+        return {
+            **track_item,
+            "is_live": False,
+            "played_at": _parse_iso_timestamp(items[0].get("played_at")),
+            "progress_ms": 0,
+        }
     return None
 
 
@@ -423,6 +461,13 @@ def normalize_lastfm_track(track: dict[str, Any]) -> dict[str, Any]:
     if image_url:
         album_images = [{"url": image_url}, {"url": image_url}, {"url": image_url}]
 
+    date_info = track.get("date")
+    uts_raw = date_info.get("uts") if isinstance(date_info, dict) else 0
+    try:
+        played_at = int(uts_raw or 0)
+    except (TypeError, ValueError):
+        played_at = 0
+
     return {
         "name": track.get("name", "No Track Playing"),
         "artists": [{"name": artist_name or "Last.fm"}],
@@ -430,6 +475,9 @@ def normalize_lastfm_track(track: dict[str, Any]) -> dict[str, Any]:
         "id": None,
         "uri": None,
         "external_urls": {"lastfm": track.get("url")},
+        "played_at": played_at,
+        "duration_ms": 0,
+        "progress_ms": 0,
     }
 
 
@@ -455,16 +503,17 @@ def get_lastfm_track(lastfm_api: LastFMAPI, recently_playing: bool = False) -> d
 
 def get_itunes_cover_art(artist: str, track_name: str) -> str:
     """Fetch album art URL from the free, keyless iTunes Search API (cached)."""
-    if not artist and not track_name:
+    cleaned_track = clean_track_title(track_name, artist)
+    if not artist and not cleaned_track:
         return ""
-    cache_key = f"itunes:{artist.lower()}:{track_name.lower()}"
+    cache_key = f"itunes:{artist.lower()}:{cleaned_track.lower()}"
     cached = ART_URL_CACHE.get(cache_key)
     if cached is not None:
         return cached
     try:
         response = HTTP_SESSION.get(
             url="https://itunes.apple.com/search",
-            params={"term": f"{artist} {track_name}".strip(), "entity": "song", "limit": "1"},
+            params={"term": f"{artist} {cleaned_track}".strip(), "entity": "song", "limit": "1"},
             timeout=HTTP_TIMEOUT_SECONDS,
         )
         response.raise_for_status()
@@ -482,13 +531,14 @@ def get_itunes_cover_art(artist: str, track_name: str) -> str:
 
 def get_deezer_cover_art(artist: str, track_name: str) -> str:
     """Fetch album art URL from the free, keyless Deezer Search API (cached)."""
-    if not artist and not track_name:
+    cleaned_track = clean_track_title(track_name, artist)
+    if not artist and not cleaned_track:
         return ""
-    cache_key = f"deezer:{artist.lower()}:{track_name.lower()}"
+    cache_key = f"deezer:{artist.lower()}:{cleaned_track.lower()}"
     cached = ART_URL_CACHE.get(cache_key)
     if cached is not None:
         return cached
-    query = f'artist:"{artist}" track:"{track_name}"' if artist and track_name else f"{artist} {track_name}".strip()
+    query = f'artist:"{artist}" track:"{cleaned_track}"' if artist and cleaned_track else f"{artist} {cleaned_track}".strip()
     try:
         response = HTTP_SESSION.get(
             url="https://api.deezer.com/search",
@@ -579,6 +629,10 @@ def get_soundcloud_cover_art(origin_url: str) -> str:
 def detect_music_source(origin_url: str, music_service: str, default_source: str) -> str:
     """Detect the upstream music platform from ListenBrainz metadata."""
     combined = f"{origin_url} {music_service}".lower()
+    if "ymusic" in combined:
+        return "ymusic"
+    if "nuclear" in combined:
+        return "nuclear"
     if "music.youtube.com" in combined or "ytmusic" in combined or "youtube music" in combined:
         return "ytmusic"
     if "youtube.com" in combined or "youtu.be" in combined or "youtube" in combined:
@@ -643,6 +697,25 @@ def normalize_listenbrainz_track(listen: dict[str, Any], is_live: bool = False) 
         image_url = get_deezer_cover_art(artist_name, track_name)
 
     album_images = [{"url": image_url}] * 3 if image_url else []
+    raw_listened_at = listen.get("listened_at")
+    try:
+        played_at = int(raw_listened_at or 0)
+    except (TypeError, ValueError):
+        played_at = 0
+    if is_live and played_at <= 0:
+        played_at = int(time())
+    raw_duration = additional_info.get("duration_ms") or (
+        int(additional_info["duration"]) * 1000
+        if isinstance(additional_info.get("duration"), (int, float))
+        else 0
+    )
+    try:
+        duration_ms = max(0, int(raw_duration or 0))
+    except (TypeError, ValueError):
+        duration_ms = 0
+    progress_ms = 0
+    if is_live and duration_ms > 0 and played_at > 0:
+        progress_ms = min(duration_ms, max(0, int((time() - played_at) * 1000)))
 
     return {
         "name": track_name,
@@ -653,6 +726,9 @@ def normalize_listenbrainz_track(listen: dict[str, Any], is_live: bool = False) 
         "external_urls": {"origin": origin_url} if origin_url else {},
         "detected_source": detected_source,
         "is_live": is_live,
+        "played_at": played_at,
+        "duration_ms": duration_ms,
+        "progress_ms": progress_ms,
     }
 
 
@@ -740,8 +816,11 @@ def _fetch_track_with_provider(
         except (RequestException, RuntimeError) as exc:
             listenbrainz_error = exc
 
-    def _query_configured(include_recent: bool) -> tuple[dict[str, Any], str] | None:
+    def _collect_configured(
+        include_recent: bool, stop_on_first: bool = False
+    ) -> list[tuple[dict[str, Any], str]]:
         nonlocal spotify_error, listenbrainz_error, lastfm_error, succeeded_provider
+        matches: list[tuple[dict[str, Any], str]] = []
         if ENV_VARS.has_spotify():
             try:
                 spotify_api = SpotifyAPI(
@@ -751,8 +830,11 @@ def _fetch_track_with_provider(
                 )
                 spotify_track = get_spotify_track(spotify_api, include_recent)
                 if spotify_track:
-                    return spotify_track, "spotify"
-                succeeded_provider = succeeded_provider or "spotify"
+                    matches.append((spotify_track, "spotify"))
+                    if stop_on_first:
+                        return matches
+                else:
+                    succeeded_provider = succeeded_provider or "spotify"
             except RequestException as exc:
                 spotify_error = exc
 
@@ -761,8 +843,11 @@ def _fetch_track_with_provider(
                 lb_api = ListenBrainzAPI(username=lb_username)
                 lb_track = get_listenbrainz_track(lb_api, include_recent)
                 if lb_track:
-                    return lb_track, "listenbrainz"
-                succeeded_provider = succeeded_provider or "listenbrainz"
+                    matches.append((lb_track, "listenbrainz"))
+                    if stop_on_first:
+                        return matches
+                else:
+                    succeeded_provider = succeeded_provider or "listenbrainz"
             except (RequestException, RuntimeError) as exc:
                 listenbrainz_error = exc
 
@@ -774,23 +859,29 @@ def _fetch_track_with_provider(
                 )
                 lastfm_track = get_lastfm_track(lastfm_api, include_recent)
                 if lastfm_track:
-                    return lastfm_track, "lastfm"
-                succeeded_provider = succeeded_provider or "lastfm"
+                    matches.append((lastfm_track, "lastfm"))
+                    if stop_on_first:
+                        return matches
+                else:
+                    succeeded_provider = succeeded_provider or "lastfm"
             except (RequestException, RuntimeError) as exc:
                 lastfm_error = exc
 
-        return None
+        return matches
 
     # Pass 1: prefer any provider that is actively playing right now.
-    live_match = _query_configured(include_recent=False)
-    if live_match is not None:
-        return live_match
+    live_matches = _collect_configured(include_recent=False, stop_on_first=True)
+    if live_matches:
+        return live_matches[0]
 
-    # Pass 2: if nothing is live anywhere, fall back to last-played track across configured providers.
+    # Pass 2: if nothing is live anywhere, pick the most recently played track across all providers.
     if recently_playing:
-        recent_match = _query_configured(include_recent=True)
-        if recent_match is not None:
-            return recent_match
+        recent_matches = _collect_configured(include_recent=True)
+        if recent_matches:
+            return max(
+                recent_matches,
+                key=lambda item: int(item[0].get("played_at") or 0),
+            )
 
     if succeeded_provider is not None:
         return {}, succeeded_provider
@@ -855,7 +946,7 @@ def get_base_64_scan_code(spotify_uri: str, background: str, foreground: str) ->
 
 def prepare_widget_template_variables(
     parsed_args: ParsedArgs, track: dict[str, Any], provider: str
-) -> dict[str, str | bool | int]:
+) -> dict[str, Any]:
     # Handle case where no track data is available
     is_playing = bool(track)
     if not track:
@@ -870,6 +961,8 @@ def prepare_widget_template_variables(
     artists = track.get("artists") or []
     first_artist = artists[0] if artists and isinstance(artists[0], dict) else {}
     track_artist = str(first_artist.get("name") or "Unknown Artist")
+    if parsed_args.clean_title and is_playing:
+        track_name = clean_track_title(track_name, track_artist)
     base_64_track_image, resolved_image_url = get_base_64_track_image_with_url(
         track, is_playing=is_playing
     )
@@ -953,6 +1046,19 @@ def prepare_widget_template_variables(
     if len(background_color) == 6 and not any(c in background_color for c in "(#,"):
         background_color = f"#{background_color}"
 
+    duration_ms = int(track.get("duration_ms") or 0) if isinstance(track.get("duration_ms"), (int, float)) else 0
+    progress_ms = int(track.get("progress_ms") or 0) if isinstance(track.get("progress_ms"), (int, float)) else 0
+    show_progress = bool(parsed_args.progress and is_playing and duration_ms > 0)
+    if show_progress:
+        raw_pct = (progress_ms / duration_ms) * 100.0 if is_live else 100.0
+        progress_pct = round(min(100.0, max(2.0, raw_pct)), 1)
+    else:
+        progress_pct = 0.0
+
+    progress_color = (
+        f"#{eq_color}" if eq_color != "rainbow" and not eq_color.startswith("#") else "#1ED760"
+    )
+
     return {
         "eq_bars_html": eq_bars_html,
         "track_name": track_name,
@@ -963,6 +1069,9 @@ def prepare_widget_template_variables(
         "is_live": is_live,
         "spin": spin,
         "blur": parsed_args.blur,
+        "show_progress": show_progress,
+        "progress_pct": progress_pct,
+        "progress_color": progress_color,
         "logo": logo,
         "provider": provider,
         "source_name": source_name,
@@ -974,7 +1083,91 @@ def prepare_widget_template_variables(
         "subtitle_color": subtitle_color,
         "background_color": background_color,
         "theme": parsed_args.theme.value,
+        "history_items": [],
     }
+
+
+def _extract_track_summary(
+    item: dict[str, Any], default_source: str, clean_titles: bool = False
+) -> dict[str, Any]:
+    """Extract compact display fields for a single history row."""
+    name = str(item.get("name") or "Unknown Track")
+    artists = item.get("artists") or []
+    first_artist = artists[0] if artists and isinstance(artists[0], dict) else {}
+    artist = str(first_artist.get("name") or "Unknown Artist")
+    if clean_titles:
+        name = clean_track_title(name, artist)
+    return {
+        "name": name,
+        "artist": artist,
+        "is_live": bool(item.get("is_live", False)),
+        "source_name": str(item.get("detected_source") or default_source),
+    }
+
+
+def get_history_items(
+    provider: str,
+    primary_track: dict[str, Any],
+    parsed_args: ParsedArgs,
+    limit: int = 4,
+) -> list[dict[str, Any]]:
+    """Fetch up to `limit` recent tracks for `layout=history`."""
+    raw_items: list[dict[str, Any]] = []
+    if primary_track:
+        raw_items.append(primary_track)
+
+    try:
+        if provider == "spotify" and ENV_VARS.has_spotify():
+            sp_api = SpotifyAPI(
+                client_id=ENV_VARS.CLIENT_ID or "",
+                client_secret=ENV_VARS.CLIENT_SECRET or "",
+                refresh_token=ENV_VARS.REFRESH_TOKEN or "",
+            )
+            recent = sp_api.make_request(f"me/player/recently-played?limit={limit}")
+            for entry in recent.get("items", []):
+                tr = entry.get("track") if isinstance(entry, dict) else None
+                if isinstance(tr, dict):
+                    raw_items.append({**tr, "is_live": False})
+        elif provider == "listenbrainz":
+            lb_user = parsed_args.username or ENV_VARS.LISTENBRAINZ_USERNAME
+            if lb_user:
+                lb_api = ListenBrainzAPI(username=lb_user)
+                listens = lb_api.get_recent_listens(count=limit).get("payload", {}).get("listens", [])
+                for listen in listens:
+                    if isinstance(listen, dict):
+                        raw_items.append(normalize_listenbrainz_track(listen, is_live=False))
+        elif provider == "lastfm" and ENV_VARS.has_lastfm():
+            lfm_api = LastFMAPI(
+                api_key=ENV_VARS.LASTFM_API_KEY or "",
+                username=ENV_VARS.LASTFM_USERNAME or "",
+            )
+            tracks = lfm_api.get_recent_tracks(limit=limit).get("recenttracks", {}).get("track", [])
+            if isinstance(tracks, dict):
+                tracks = [tracks]
+            for tr in tracks:
+                if isinstance(tr, dict):
+                    norm = normalize_lastfm_track(tr)
+                    norm["is_live"] = tr.get("@attr", {}).get("nowplaying") == "true"
+                    raw_items.append(norm)
+    except (RequestException, RuntimeError, ValueError):
+        pass
+
+    deduped: list[dict[str, Any]] = []
+    seen: set[tuple[str, str]] = set()
+    for item in raw_items:
+        summary = _extract_track_summary(
+            item,
+            default_source=parsed_args.source.value if parsed_args.source != SOURCE.AUTO else provider,
+            clean_titles=parsed_args.clean_title,
+        )
+        key = (summary["name"].lower(), summary["artist"].lower())
+        if key in seen:
+            continue
+        seen.add(key)
+        deduped.append(summary)
+        if len(deduped) >= limit:
+            break
+    return deduped
 
 
 def make_svg_widget() -> str:
@@ -988,6 +1181,10 @@ def make_svg_widget() -> str:
     template_variables = prepare_widget_template_variables(
         parsed_args, track, provider
     )
+    if parsed_args.layout == LAYOUT.HISTORY:
+        template_variables["history_items"] = get_history_items(
+            provider, track, parsed_args, limit=4
+        )
     return render_template("widget.html", **template_variables)
 
 

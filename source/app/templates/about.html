@@ -900,6 +900,7 @@
                     <option value="card">Card (160px)</option>
                     <option value="compact">Compact (88px)</option>
                     <option value="minimal">Minimal (140px)</option>
+                    <option value="history">History (236px)</option>
                   </select>
                 </div>
                 <div class="field">
@@ -926,6 +927,8 @@
                     <option value="spotify">Spotify</option>
                     <option value="youtube">YouTube</option>
                     <option value="ytmusic">YT Music</option>
+                    <option value="ymusic">YMusic</option>
+                    <option value="nuclear">Nuclear Music</option>
                     <option value="soundcloud">SoundCloud</option>
                     <option value="apple">Apple Music</option>
                     <option value="listenbrainz">ListenBrainz</option>
@@ -952,6 +955,8 @@
                 <label class="ios-toggle"><span>blur</span><input type="checkbox" id="opt-blur" /></label>
                 <label class="ios-toggle"><span>spin</span><input type="checkbox" id="opt-spin" /></label>
                 <label class="ios-toggle"><span>scan</span><input type="checkbox" id="opt-scan" /></label>
+                <label class="ios-toggle"><span>progress</span><input type="checkbox" id="opt-progress" /></label>
+                <label class="ios-toggle"><span>clean_title</span><input type="checkbox" id="opt-clean-title" /></label>
               </div>
 
               <div>
@@ -1152,7 +1157,7 @@
         const urlCode = document.getElementById("generated-url");
         const rawLink = document.getElementById("raw-svg-link");
         const envOutput = document.getElementById("env-output");
-        const controls = ["opt-theme", "opt-layout", "opt-eq-style", "opt-provider", "opt-source", "opt-eq", "opt-recent", "opt-adaptive", "opt-blur", "opt-spin", "opt-scan"];
+        const controls = ["opt-theme", "opt-layout", "opt-eq-style", "opt-provider", "opt-source", "opt-eq", "opt-recent", "opt-adaptive", "opt-blur", "opt-spin", "opt-scan", "opt-progress", "opt-clean-title"];
         let snippetMode = "url";
         let currentRel = "{{ banner_url }}";
 
@@ -1194,6 +1199,8 @@
           if (document.getElementById("opt-blur").checked) params.set("blur", "true");
           if (document.getElementById("opt-spin").checked) params.set("spin", "true");
           if (document.getElementById("opt-scan").checked) params.set("scan", "true");
+          if (document.getElementById("opt-progress").checked) params.set("progress", "true");
+          if (document.getElementById("opt-clean-title").checked) params.set("clean_title", "true");
           const qs = params.toString();
           currentRel = qs ? "/?" + qs : "/";
           previewImg.src = currentRel;

@@ -24,6 +24,7 @@ class LAYOUT(Enum):
     CARD = "card"
     COMPACT = "compact"
     MINIMAL = "minimal"
+    HISTORY = "history"
 
 
 class EQ_STYLE(Enum):
@@ -37,6 +38,8 @@ class SOURCE(Enum):
     SPOTIFY = "spotify"
     YOUTUBE = "youtube"
     YTMUSIC = "ytmusic"
+    YMUSIC = "ymusic"
+    NUCLEAR = "nuclear"
     SOUNDCLOUD = "soundcloud"
     APPLE = "apple"
     LISTENBRAINZ = "listenbrainz"
@@ -63,6 +66,8 @@ class ParsedArgs:
     recently_playing: bool = True
     adaptive: bool = False
     blur: bool = False
+    progress: bool = False
+    clean_title: bool = False
     theme: THEME = THEME.LIGHT
     layout: LAYOUT = LAYOUT.CARD
     eq_style: EQ_STYLE = EQ_STYLE.BARS
@@ -78,6 +83,8 @@ class ParsedArgs:
             return 88
         if self.layout == LAYOUT.MINIMAL:
             return 140
+        if self.layout == LAYOUT.HISTORY:
+            return 236
         return 160
 
     @property
@@ -160,6 +167,8 @@ class ParsedArgs:
             ),
             "adaptive": ParsedArgs.is_truhty(request_args.get("adaptive", "false", type=str)),
             "blur": ParsedArgs.is_truhty(request_args.get("blur", "false", type=str)),
+            "progress": ParsedArgs.is_truhty(request_args.get("progress", "false", type=str)),
+            "clean_title": ParsedArgs.is_truhty(request_args.get("clean_title", "false", type=str)),
             "theme": theme,
             "layout": LAYOUT(request_args.get("layout", LAYOUT.CARD.value, type=str)),
             "eq_style": EQ_STYLE(request_args.get("eq_style", EQ_STYLE.BARS.value, type=str)),
@@ -171,7 +180,7 @@ class ParsedArgs:
         }
 
     def __post_init__(self) -> None:
-        for flag_name in ("spin", "scan", "recently_playing", "adaptive", "blur"):
+        for flag_name in ("spin", "scan", "recently_playing", "adaptive", "blur", "progress", "clean_title"):
             if not isinstance(getattr(self, flag_name), bool):
                 raise TypeError(f"`{flag_name}` must be of type `bool`.")
         if self.theme not in THEME:
